@@ -1,0 +1,16 @@
+\begin{table*}[t]\centering\caption{Single-trial classification performance (mean\,$\pm$\,SD across subjects; 95\% bootstrap CI of the mean AUC). In each setting, the highest mean of every column is in bold; bold does not imply a significant difference (see Table~\ref{tab:pair}). DL models: M4--M5; classical: M1--M3.}\label{tab:main}
+\footnotesize\begin{tabular}{lcccccc}\toprule Model & ROC-AUC & 95\% CI & Balanced acc. & F1 (target) & Sensitivity & Specificity \\ \midrule
+\multicolumn{7}{l}{\textit{Within-subject (N\,=\,41)}} \\
+M1~LDA & 0.956\,$\pm$\,0.062 & [0.936, 0.972] & \textbf{0.900\,$\pm$\,0.077} & \textbf{0.807\,$\pm$\,0.139} & 0.845\,$\pm$\,0.116 & \textbf{0.955\,$\pm$\,0.039} \\
+M2~xDAWN-Riemann & 0.935\,$\pm$\,0.084 & [0.907, 0.958] & 0.862\,$\pm$\,0.093 & 0.752\,$\pm$\,0.165 & 0.776\,$\pm$\,0.146 & 0.949\,$\pm$\,0.041 \\
+M3~Random Forest & 0.935\,$\pm$\,0.057 & [0.917, 0.951] & 0.862\,$\pm$\,0.074 & 0.667\,$\pm$\,0.133 & \textbf{0.856\,$\pm$\,0.086} & 0.867\,$\pm$\,0.079 \\
+M4~EEGNet & \textbf{0.960\,$\pm$\,0.049} & [0.945, 0.974] & 0.898\,$\pm$\,0.074 & 0.798\,$\pm$\,0.129 & 0.844\,$\pm$\,0.121 & 0.953\,$\pm$\,0.032 \\
+M5~EEG-Conformer & 0.935\,$\pm$\,0.077 & [0.909, 0.956] & 0.871\,$\pm$\,0.085 & 0.720\,$\pm$\,0.152 & 0.839\,$\pm$\,0.097 & 0.902\,$\pm$\,0.074 \\
+\midrule
+\multicolumn{7}{l}{\textit{Cross-subject (N\,=\,41)}} \\
+M1~LDA & 0.915\,$\pm$\,0.069 & [0.893, 0.935] & 0.835\,$\pm$\,0.079 & 0.638\,$\pm$\,0.129 & 0.795\,$\pm$\,0.133 & 0.875\,$\pm$\,0.080 \\
+M2~xDAWN-Riemann & 0.881\,$\pm$\,0.078 & [0.855, 0.903] & 0.790\,$\pm$\,0.086 & 0.556\,$\pm$\,0.116 & 0.730\,$\pm$\,0.197 & 0.850\,$\pm$\,0.084 \\
+M3~Random Forest & 0.899\,$\pm$\,0.074 & [0.876, 0.921] & 0.795\,$\pm$\,0.097 & 0.540\,$\pm$\,0.144 & 0.787\,$\pm$\,0.225 & 0.804\,$\pm$\,0.139 \\
+M4~EEGNet & 0.947\,$\pm$\,0.059 & [0.928, 0.964] & 0.879\,$\pm$\,0.072 & 0.714\,$\pm$\,0.125 & 0.855\,$\pm$\,0.127 & 0.903\,$\pm$\,0.069 \\
+M5~EEG-Conformer & \textbf{0.956\,$\pm$\,0.056} & [0.938, 0.972] & \textbf{0.896\,$\pm$\,0.075} & \textbf{0.746\,$\pm$\,0.124} & \textbf{0.876\,$\pm$\,0.131} & \textbf{0.916\,$\pm$\,0.055} \\
+\bottomrule\end{tabular}\end{table*}

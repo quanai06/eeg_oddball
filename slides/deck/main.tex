@@ -1,0 +1,316 @@
+\documentclass[smaller, aspectratio=169]{beamer}
+
+\input{config/preamble}
+\input{config/frame-settings}
+
+% ------------------------------------------------------------------
+% Metadata
+% ------------------------------------------------------------------
+\newcommand{\paperTitle}{Does Deep Learning Decode the P300 Better?}
+\newcommand{\paperSubtitle}{Single-trial oddball classification within and across 41 people}
+\newcommand{\paperAuthors}{Le Hoang Quan\\ Nguyen Dinh Phu\\ Nguyen Doan Nhat Minh\\ Nguyen Quang Sang\\ Pham Ba Nam}
+\newcommand{\paperConference}{Neuroimaging course, mini project}
+\newcommand{\presentor}{P300 single-trial decoding}
+\newcommand{\presentationDate}{November 2026}
+
+% Title page (layout from the template)
+\setbeamertemplate{title page}{
+    \begin{picture}(0,0)
+        \put(-\textmargin, \dimexpr -\paperheight*6/10 \relax){%
+            \includegraphics[width=\paperwidth]{assets/presentation-theme/title-slide-background.png}}
+        \put(-\textmargin + 7mm, -78pt){%
+            \begin{minipage}[b][5cm][t]{0.84\textwidth}
+                \raggedright\color{white}
+                {\usebeamerfont{title}\Large\bfseries\paperTitle}\\[0.2cm]
+                {\usebeamerfont{subtitle}\large\paperSubtitle}\\[0.5cm]
+                {\usebeamerfont{institute}\paperConference}\\[0.6cm]
+                {\usebeamerfont{subtitle}\small\bfseries\MakeUppercase{\paperAuthors}}\\[0.3cm]
+                {\usebeamerfont{date}\small\presentationDate}
+            \end{minipage}
+        }
+    \end{picture}
+}
+
+\title{\paperTitle}
+\author{\presentor}
+\date{\presentationDate}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+% Title
+% ------------------------------------------------------------------
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+% ------------------------------------------------------------------
+% 1. Motivation
+% ------------------------------------------------------------------
+\begin{frame}[t]{Why decode the P300 from a single trial?}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \begin{itemize}\small\setlength\itemsep{2pt}
+                \item A rare but relevant stimulus evokes the \textbf{P300}: a slow positive wave over parietal sites about 300--600~ms later.
+                \item Reading it from \textbf{one trial} enables brain--computer interfaces.
+                \item But the wave is a few $\mu$ V, buried in EEG several times larger.
+                \item Classical decoders set the standard; deep networks are claimed to beat them.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.54\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{assets/figures/erp_fz_pz.pdf}\\[-1pt]
+            {\tiny\color{black!60}Grand average of 41 people: target (red) vs.\ frequent (grey) stimuli.}
+        \end{column}
+    \end{columns}
+    \vspace{3pt}
+    \begin{tikzpicture}
+                \rqbox{0}{RQ1}{What is the best single-trial performance?}
+        \rqbox{4.75}{RQ2}{Is deep learning better than classical methods?}
+        \rqbox{9.5}{RQ3}{What do the deep models actually use?}
+    \end{tikzpicture}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 3. Dataset and task
+% ------------------------------------------------------------------
+\begin{frame}[t]{Dataset and task}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{itemize}\setlength\itemsep{4pt}
+                \item \textbf{Visual oddball task} (Nencki-Symfonia, OpenNeuro ds004621): letters are shown one at a time; the participant presses a key for the rare \emph{target}.
+                \item \textbf{41 healthy adults}, 126-channel EEG, 21,990 labelled trials.
+                \item \textbf{Binary decision per trial:} frequent \emph{standard} (86\%) vs.\ rare \emph{target} (14\%).
+                \item The model outputs a score P(target); the decision threshold is 0.5.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.44\textwidth}
+            \centering
+            \begin{tikzpicture}[font=\footnotesize]
+                \node[rounded corners=3pt, fill=softGray, draw=black!25, minimum width=6.0cm, minimum height=1.0cm, inner sep=5pt, align=center] (a) {\textbf{One trial $X$}: 126 channels $\times$ 128 samples\\ (0--800~ms after the stimulus, 128~Hz)};
+                \node[rounded corners=3pt, fill=myBlue!7, draw=myBlue, below=5mm of a, minimum width=6.0cm, minimum height=1.0cm, inner sep=5pt, align=center] (b) {\textbf{Decoder}\\ $X \mapsto \mathrm{P}(\text{target})$};
+                \node[below=4mm of b, text width=6.0cm, align=center] (c) {class imbalance: 1 target for every 6 standards};
+                \draw[-{Stealth[length=2mm]}, line width=0.8pt, color=myBlue] (a) -- (b);
+                \draw[-{Stealth[length=2mm]}, line width=0.8pt, color=myBlue] (b) -- (c);
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 4. Preprocessing and evaluation protocol
+% ------------------------------------------------------------------
+\begin{frame}[t]{Preprocessing and evaluation protocol}
+    \begin{tikzpicture}[node distance=5mm, every node/.style={font=\footnotesize},
+        box/.style={rounded corners=3pt, draw=myBlue, fill=myBlue!6, line width=0.6pt, minimum height=1.5cm, text width=2.3cm, align=center, inner sep=3pt},
+        arr/.style={-{Stealth[length=2mm]}, line width=0.8pt, color=myBlue}]
+        \node[box] (a) {\textbf{Clean}\\ bad-channel detection, average reference};
+        \node[box, right=of a] (b) {\textbf{Remove artefacts}\\ ICA + ICLabel (eye, muscle)};
+        \node[box, right=of b] (c) {\textbf{Filter, resample}\\ 0.1--30~Hz, 128~Hz};
+        \node[box, right=of c] (d) {\textbf{Epoch, reject}\\ $-$200 to 800~ms, amplitude cap};
+        \node[box, right=of d, fill=myBlue!14] (e) {\textbf{Model input}\\ prepared separately for each model};
+        \foreach \i/\j in {a/b,b/c,c/d,d/e}{\draw[arr] (\i) -- (\j);}
+    \end{tikzpicture}
+
+    \vspace{6pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Two evaluation protocols}
+                \small
+                \textbf{Within-subject:} 5-fold stratified CV inside each person ($\approx$430 training trials).\\[3pt]
+                \textbf{Cross-subject:} train on $\sim$33 people, test on $\sim$8 \emph{unseen} people ($\approx$17,000 training trials).
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Metrics and leakage control}
+                \small
+                \textbf{ROC-AUC} (primary), balanced accuracy, F1 of the target class, sensitivity and specificity, averaged over people.\\[3pt]
+                Folds are shared by all models; scaling, projections and thresholds are fitted on training data only.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 5. Five models at a glance
+% ------------------------------------------------------------------
+\begin{frame}[t]{Five decoders from five method families}
+    \centering
+    \renewcommand{\arraystretch}{1.45}
+    \footnotesize
+    \begin{tabular}{@{}l l l l r@{}}
+        \toprule
+        & \textbf{Family} & \textbf{Model input} & \textbf{What it learns} & \textbf{Size} \\
+        \midrule
+        \modeltag{cM1}{M1} & Linear & window means (1,260) & one weight per feature & 1,260 weights \\
+        \modeltag{cM2}{M2} & Geometry & $16\times16$ covariance & spatial filters + tangent-space LR & 136 features \\
+        \modeltag{cM3}{M3} & Ensemble & hand-crafted (273) & 500 decision trees & 500 trees \\
+        \modeltag{cM4}{M4} & CNN & raw $126\times128$ trial & temporal and spatial filters & 3,250 parameters \\
+        \modeltag{cM5}{M5} & Transformer & raw $126\times128$ trial & conv.\ tokens + self-attention & 527,746 parameters \\
+        \bottomrule
+    \end{tabular}
+    \vfill
+    \takeaway{myBlue}{The same preprocessing and the same folds for all five; only the model-specific input step differs. Classical models (M1--M3) use designed features, deep models (M4, M5) learn them.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 3. M1 LDA
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{cM1}{M1}\; LDA with shrinkage \textcolor{black!50}{\normalfont\small --- a weighted sum of windowed amplitudes}}
+    \begin{columns}[T]
+        \begin{column}{0.60\textwidth}
+            \centering
+            \figh{3.7cm}{assets/figures/m1_blankertz_fig10.png}\\[2pt]
+            \src{Blankertz et al., NeuroImage 2011 (Fig.~10). ERP features are time-window averages; each window has its own scalp pattern.}
+        \end{column}
+        \begin{column}{0.38\textwidth}
+            \begin{itemize}\setlength\itemsep{2pt}
+                \item Average each channel in ten 50-ms windows (100--600~ms): $126\times10=1{,}260$ features.
+                \item One direction $\mathbf{w}$ best separates the classes; score $=\sigma(\mathbf{w}^\top\mathbf{x}+b)$.
+                \item \textbf{Shrinkage} stabilises the covariance when features outnumber trials.
+            \end{itemize}
+            \vspace{3pt}
+            \kpi{cM1}{1,260}{features}\hspace{1mm}\kpi{cM1}{10}{time windows}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{cM1}{A linear rule on window averages: simple, closed-form, and every weight can be shown as a scalp map.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 4. M2 xDAWN + Riemann
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{cM2}{M2}\; xDAWN + Riemannian geometry \textcolor{black!50}{\normalfont\small --- covariance matrices on a curved space}}
+    \begin{columns}[T]
+        \begin{column}{0.58\textwidth}
+            \centering
+            \figh{3.9cm}{assets/figures/m2_congedo_fig5.png}\\[2pt]
+            \src{Congedo, Barachant \& Bhatia, Brain-Computer Interfaces 2017 (Fig.~5). Covariance matrices live on a manifold; the mean $G$ defines a tangent space.}
+        \end{column}
+        \begin{column}{0.40\textwidth}
+            \begin{itemize}\setlength\itemsep{2pt}
+                \item \textbf{xDAWN} learns spatial filters that enhance the evoked response (4 per class).
+                \item Each trial becomes a $16\times16$ covariance matrix, mapped to the tangent space (136 features).
+                \item Logistic regression decides on the tangent vector.
+            \end{itemize}
+            \vspace{3pt}
+            \kpi{cM2}{16\,$\times$\,16}{covariance matrix}\hspace{1mm}\kpi{cM2}{136}{tangent features}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{cM2}{Spatial filtering, then classification by the geometry of covariance matrices, a standard tool in BCI research.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 5. M3 Random forest
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{cM3}{M3}\; Random Forest \textcolor{black!50}{\normalfont\small --- hand-crafted features, 500 voting trees}}
+    \begin{columns}[T]
+        \begin{column}{0.58\textwidth}
+            \centering
+            \resizebox{\linewidth}{!}{%
+            \begin{tikzpicture}[font=\scriptsize,
+                tree/.style={regular polygon, regular polygon sides=3, draw=cM3!80!black, fill=cM3!15, minimum size=1.15cm, inner sep=0pt},
+                arr/.style={-{Stealth[length=1.8mm]}, line width=0.7pt, color=black!60}]
+                \node[draw=myBlue, fill=myBlue!6, rounded corners=3pt, text width=2.3cm, align=center, minimum height=3.0cm] (f) at (0,0)
+                    {\textbf{273 features}\\[2pt] band power\\ wavelet energy\\ P300 amplitude\\ and latency\\ Hjorth};
+                \node[tree] (t1) at (3.6,1.25) {};\node[tree] (t2) at (3.6,0) {};\node[tree] (t3) at (3.6,-1.25) {};
+                \node[font=\tiny] at (3.6,1.13) {tree 1};\node[font=\tiny] at (3.6,-0.12) {tree 2};\node[font=\tiny] at (3.6,-1.37) {tree 3};
+                \foreach \i in {1,2,3}{\draw[arr] (f.east) -- (t\i.west);}
+                \node at (3.6,-2.1) {$\vdots$\;\; 500 trees};
+                \node[draw=cM3, fill=cM3!12, rounded corners=3pt, text width=1.8cm, align=center, minimum height=1.3cm] (v) at (6.5,0) {\textbf{vote}\\ mean of tree probabilities};
+                \foreach \i in {1,2,3}{\draw[arr] (t\i.east) -- (v.west);}
+                \node[draw=myBlue, rounded corners=3pt, fill=white, inner sep=3pt] (s) at (9.0,0) {P(target)};
+                \draw[arr] (v.east) -- (s.west);
+            \end{tikzpicture}}\\[3pt]
+            {\raggedright\tiny\color{black!60}Schematic prepared by us: Breiman (Machine Learning, 2001) has no overview figure.\par}
+        \end{column}
+        \begin{column}{0.40\textwidth}
+            \begin{itemize}\setlength\itemsep{2pt}
+                \item 13 features $\times$ 21 central/parietal channels $=273$; no scaling needed.
+                \item 500 trees vote; the decision threshold is calibrated on out-of-bag predictions.
+                \item Four feature groups allow ablation: band power, wavelet, P300 shape, Hjorth.
+            \end{itemize}
+            \vspace{3pt}
+            \kpi{cM3}{273}{features}\hspace{1mm}\kpi{cM3}{500}{trees}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{cM3}{Trees on hand-made features: no scaling needed, and the importance of each feature group can be measured directly.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 6. M4 EEGNet
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{cM4}{M4}\; EEGNet \textcolor{black!50}{\normalfont\small --- a compact CNN: temporal, then spatial filters}}
+    \begin{columns}[T]
+        \begin{column}{0.58\textwidth}
+            \centering
+            \figh{3.9cm}{assets/figures/m4_eegnet_fig1.png}\\[2pt]
+            \src{Lawhern et al., J.\ Neural Eng.\ 2018 (Fig.~1). Temporal convolution $\rightarrow$ depthwise spatial convolution $\rightarrow$ separable convolution $\rightarrow$ classifier.}
+        \end{column}
+        \begin{column}{0.40\textwidth}
+            \begin{itemize}\setlength\itemsep{2pt}
+                \item Temporal convolution (8 filters) acts like a learned band-pass.
+                \item Depthwise convolution over all 126 channels learns spatial filters, as xDAWN does.
+                \item Only \textbf{3,250 parameters}, suited to small EEG datasets.
+            \end{itemize}
+            \vspace{3pt}
+            \kpi{cM4}{3,250}{parameters}\hspace{1mm}\kpi{cM4}{8 + 16}{temporal + spatial filters}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{cM4}{A small CNN whose first layers mimic the classical pipeline: band-pass filtering, then spatial filtering.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 7. M5 EEG-Conformer
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{cM5}{M5}\; EEG-Conformer \textcolor{black!50}{\normalfont\small --- convolution builds tokens, attention relates them}}
+    \centering
+    \figh{2.6cm}{assets/figures/m5_conformer_fig1.png}\\[1pt]
+    \src{Song et al., IEEE Trans.\ Neural Syst.\ Rehabil.\ Eng.\ 2023 (Fig.~1): convolution module, self-attention module and classifier.}
+    \vspace{3pt}
+    \begin{columns}[T]
+        \begin{column}{0.60\textwidth}
+            \begin{itemize}\setlength\itemsep{2pt}
+                \item Temporal and spatial convolutions turn a trial into 25 time-segment \emph{tokens}.
+                \item Three Transformer layers let every segment attend to all the others.
+                            \end{itemize}
+        \end{column}
+        \begin{column}{0.38\textwidth}
+            \vspace{2pt}
+            \kpi{cM5}{527,746}{parameters}\hspace{1mm}\kpi{cM5}{25}{tokens, 3 layers}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{cM5}{A CNN front-end feeds a Transformer, so every time segment can relate to all others. Trained with time-shift and noise augmentation.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 10. Results (single slide)
+% ------------------------------------------------------------------
+\begin{frame}[t]{Results: all five decoders, both protocols}
+    \centering
+    \scriptsize
+    \renewcommand{\arraystretch}{1.25}
+    \setlength{\tabcolsep}{3.6pt}
+    \input{results_table.tex}\\[4pt]
+    \figh{3.2cm}{assets/figures/auc_models.pdf}\\[1pt]
+    {\tiny\color{black!60}Mean over 41 people; bold = highest in column (not necessarily significant). Figure: ROC-AUC with 95\% CI over people. EEGNet 1 seed, EEG-Conformer 3 seeds.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% Thank you (uses the template's chapter background)
+% ------------------------------------------------------------------
+\usebackgroundtemplate{\includegraphics[width=\paperwidth]{assets/presentation-theme/slide-new-chapter.png}}
+\begin{frame}[plain]
+    \vspace{0.6cm}\vfill
+    \raggedright
+    \textcolor{white}{\Huge Thank you}\\[0.4cm]
+    \textcolor{white}{\Large Questions?}
+    \vfill
+\end{frame}
+\usebackgroundtemplate{}
+
+\end{document}

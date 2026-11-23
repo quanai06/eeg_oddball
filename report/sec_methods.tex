@@ -1,0 +1,47 @@
+\section{Phương pháp}
+\subsection{Tiền xử lý chung}
+Tất cả mô hình dùng chung một quy trình tiền xử lý, cài đặt bằng MNE-Python~\cite{gramfort2013}. Mỗi bước được thực hiện độc lập cho từng người tham gia:
+\begin{enumerate}
+  \item \textbf{Đọc dữ liệu và chuẩn hóa tên kênh.} Hai kênh đặt ở dái tai (TP9, TP10 trong tệp) bị loại vì không nằm trên da đầu. Hai kênh O9, O10 được đổi tên thành I1, I2 để khớp với hệ vị trí chuẩn 10-05. Còn lại 125 kênh da đầu.
+  \item \textbf{Lọc notch} tại 50~Hz và 100~Hz (nhiễu lưới điện).
+  \item \textbf{Phát hiện kênh hỏng} bằng PyPREP~\cite{bigdely2015}: độ lệch biên độ bất thường, nhiễu tần số cao, tương quan thấp với các kênh lân cận và mất tín hiệu (không dùng RANSAC để giảm thời gian tính). Các kênh hỏng được nội suy bằng spline cầu.
+  \item \textbf{Tham chiếu trung bình.} Kênh tham chiếu trực tuyến FCz được thêm lại (giá trị 0) trước khi tính trung bình, để phép tham chiếu không bị lệch. Sau bước này có 126 kênh.
+  \item \textbf{Loại nhiễu mắt, cơ, tim bằng ICA.} Một bản sao dữ liệu được lọc $1$--$100$~Hz và giảm mẫu xuống 250~Hz, rồi ICA (Picard, \emph{extended infomax}~\cite{ablin2018}) được huấn luyện với số thành phần giữ $99{,}9\%$ phương sai. ICLabel~\cite{pion2019} gán nhãn từng thành phần, và các thành phần được gán nhãn nháy mắt, cơ, tim, nhiễu lưới điện hoặc nhiễu kênh với xác suất $\ge 0{,}8$ bị loại. Việc huấn luyện ICA trên bản sao lọc $\ge 1$~Hz là cách làm chuẩn vì ICA không ổn định với trôi chậm.
+  \item \textbf{Lọc thông dải $0{,}1$--$30$~Hz} (FIR, pha không) trên dữ liệu chính, giữ thành phần chậm của P300, rồi áp dụng ICA đã huấn luyện.
+  \item \textbf{Cắt epoch} từ $-200$ đến $800$~ms quanh kích thích, hiệu chỉnh đường cơ sở bằng trung bình $-200$--$0$~ms.
+  \item \textbf{Loại epoch nhiễu} bằng ngưỡng biên độ đỉnh-đến-đỉnh toàn cục, được chọn tự động cho từng người bằng kiểm định chéo (hàm \texttt{get\_rejection\_threshold} của Autoreject~\cite{jas2017}).
+  \item \textbf{Giảm mẫu} xuống 128~Hz. Mỗi epoch thành ma trận $126\times 128$ (kênh $\times$ thời gian).
+\end{enumerate}
+Các epoch của lớp gây nhiễu được lưu nhưng không dùng trong bài toán chính.
+
+\subsection{Giao thức đánh giá}
+Hai kịch bản được đánh giá riêng biệt:
+\begin{itemize}
+  \item \textbf{Trong từng người (within-subject).} Với mỗi người, kiểm định chéo phân tầng 5 phần (giữ tỉ lệ standard/target trong mọi phần). Mô hình được huấn luyện và kiểm tra trên cùng một người.
+  \item \textbf{Xuyên người (cross-subject).} Người tham gia được chia ngẫu nhiên (seed cố định) thành 5 nhóm; mỗi lượt, một nhóm là tập kiểm tra và bốn nhóm còn lại là tập huấn luyện. Người trong tập kiểm tra không bao giờ xuất hiện khi huấn luyện, nên kịch bản này đo khả năng tổng quát hóa sang người mới.
+\end{itemize}
+Các phần chia được cố định bằng seed, nên cả năm mô hình được so sánh trên đúng cùng các phần. \textbf{Không rò rỉ dữ liệu:} mọi phép chuẩn hóa, PCA, chọn ngưỡng đều chỉ được ước lượng từ tập huấn luyện. Với học sâu, tập kiểm định dùng cho dừng sớm được tách từ tập huấn luyện (theo lần thử trong kịch bản within, theo người trong kịch bản cross) và tập kiểm tra không bao giờ được dùng để chọn mô hình.
+
+\subsection{Thước đo}
+Vì lớp target chỉ chiếm khoảng $14\%$ số lần thử, độ chính xác thông thường (accuracy) bị đánh lừa bởi bộ phân loại luôn đoán ``standard''. Chúng tôi dùng bốn thước đo, trong đó \textbf{ROC-AUC} là thước đo chính để xếp hạng:
+\begin{itemize}
+  \item \textbf{ROC-AUC}: xác suất bộ phân loại cho một lần thử target điểm cao hơn một lần thử standard; không phụ thuộc ngưỡng.
+  \item \textbf{Balanced accuracy}: trung bình của sensitivity và specificity.
+  \item \textbf{F1 của lớp target}: trung bình điều hòa của precision và recall của lớp target.
+  \item \textbf{Sensitivity và specificity}: tỉ lệ target được phát hiện đúng và tỉ lệ standard được nhận đúng.
+\end{itemize}
+Chúng tôi ghi thêm precision, MCC và accuracy để đối chiếu. Các thước đo phụ thuộc ngưỡng dùng ngưỡng cố định $0{,}5$ trên điểm số đã được cân bằng lớp (trọng số lớp trong hàm mất mát hoặc độ ưu tiên đều nhau), không được tinh chỉnh trên tập kiểm tra.
+
+\subsection{Năm mô hình}
+Mỗi mô hình có bước xử lý đầu vào riêng, đặt trong thư mục riêng của mã nguồn.
+\begin{description}
+  \item[M1: LDA có co rút.] Phân tích biệt thức tuyến tính với ước lượng hiệp phương sai co rút Ledoit--Wolf, là bộ phân loại kinh điển cho P300~\cite{blankertz2011}. Đầu vào: biên độ trung bình trong 10 cửa sổ 50~ms phủ $100$--$600$~ms, trên mọi kênh, ghép thành vector $1260$ chiều và chuẩn hóa z-score. Độ ưu tiên hai lớp đặt bằng nhau.
+  \item[M2: xDAWN + hình học Riemann.] Bộ lọc không gian xDAWN~\cite{rivet2009} (4 bộ lọc mỗi lớp) tạo ma trận hiệp phương sai (ước lượng OAS), chiếu lên không gian tiếp tuyến Riemann~\cite{barachant2014} rồi phân loại bằng hồi quy logistic cân bằng lớp. Đầu vào: epoch thô lọc thêm $1$--$20$~Hz, cắt $0$--$800$~ms. Vì dữ liệu sau nội suy, tham chiếu trung bình và loại thành phần ICA bị \emph{thiếu hạng} (hạng khoảng 91 trên 126 kênh), chúng tôi thêm một bước PCA không gian giữ $99\%$ phương sai trước xDAWN. Trong thử nghiệm sơ bộ trên một người, bước này tăng AUC từ $0{,}54$ lên $0{,}76$.
+  \item[M3: Random Forest.] Rừng ngẫu nhiên~\cite{breiman2001} 500 cây trên đặc trưng thủ công của 21 kênh ở vùng giữa, đỉnh và chẩm (273 đặc trưng, bốn nhóm): công suất băng tần (delta, theta, alpha, beta), năng lượng wavelet (db4), biên độ và độ trễ đỉnh P300 cùng biên độ trung bình $300$--$500$~ms, và các tham số Hjorth. Xác suất của rừng không được cân bằng lớp, nên ngưỡng được chọn trên dự đoán out-of-bag của tập huấn luyện (tối ưu balanced accuracy) rồi dịch về $0{,}5$. Phép biến đổi này đơn điệu nên không đổi AUC.
+  \item[M4: EEGNet.] Mạng tích chập gọn cho EEG~\cite{lawhern2018} (khoảng 3250 tham số; $F_1=8$, $D=2$, nhân thời gian 64 mẫu). Đầu vào: epoch $126\times 128$ chuẩn hóa z-score theo kênh (thống kê từ tập huấn luyện).
+  \item[M5: EEG-Conformer.] Mạng tích chập kết hợp bộ mã hóa Transformer~\cite{song2023} (khoảng $5\times 10^5$ tham số, 3 lớp attention). Các tham số mặc định thiết kế cho chuỗi dài hơn nên được chỉnh cho cửa sổ 1~s ở 128~Hz (nhân thời gian 16 mẫu, pooling 16, bước 4). Đầu vào như M4, thêm tăng cường dữ liệu khi huấn luyện (dịch thời gian tối đa $\pm 5$ mẫu và nhiễu Gauss nhẹ).
+\end{description}
+Hai mô hình học sâu được huấn luyện bằng AdamW (suy giảm trọng số $10^{-2}$), hàm mất mát cross-entropy có trọng số lớp tỉ lệ nghịch với tần suất, dừng sớm theo hàm mất mát trên tập kiểm định và giữ trọng số tốt nhất.
+
+\subsection{Phân tích thống kê}
+Đơn vị thống kê là \emph{người tham gia}: điểm của mỗi người là trung bình qua các phần chia (và các seed với học sâu), vì các phần chia của cùng một người không độc lập. Chúng tôi báo cáo trung bình $\pm$ độ lệch chuẩn giữa các người và khoảng tin cậy $95\%$ của trung bình bằng bootstrap ($10^4$ lần lấy mẫu lại theo người). Các mô hình được so sánh theo cặp bằng kiểm định hạng dấu Wilcoxon~\cite{wilcoxon1945} trên AUC của từng người, hiệu chỉnh đa so sánh bằng phương pháp Holm~\cite{holm1979}, kèm kích thước hiệu ứng rank-biserial và khoảng tin cậy bootstrap của chênh lệch trung bình.

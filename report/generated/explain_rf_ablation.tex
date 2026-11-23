@@ -1,0 +1,16 @@
+\begin{table}[ht]\centering\scriptsize
+\caption{M3 Random Forest, ablation theo nhóm đặc trưng (xuyên người; AUC trung bình $\pm$ độ lệch chuẩn giữa các người).}
+\label{tab:ablation}
+\begin{tabular}{lcc}\toprule
+Cấu hình & Số đặc trưng & AUC \\ \midrule
+all & 273 & 0,899 $\pm$ 0,074 \\
+without bandpower & 189 & 0,896 $\pm$ 0,073 \\
+without wavelet & 210 & 0,899 $\pm$ 0,074 \\
+without p300 & 210 & 0,854 $\pm$ 0,092 \\
+without hjorth & 210 & 0,893 $\pm$ 0,079 \\
+only bandpower & 84 & 0,816 $\pm$ 0,091 \\
+only wavelet & 63 & 0,777 $\pm$ 0,093 \\
+only p300 & 63 & 0,863 $\pm$ 0,079 \\
+only hjorth & 63 & 0,835 $\pm$ 0,097 \\
+\bottomrule\end{tabular}
+\end{table}

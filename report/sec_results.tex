@@ -1,0 +1,121 @@
+\section{Kết quả}
+\label{sec:results}
+\subsection{Dữ liệu sau tiền xử lý và đáp ứng ERP}
+Sau tiền xử lý, 42 người có dữ liệu hoàn chỉnh. Sub-08 bị loại vì 57 trên 125 kênh ($46\%$) bị đánh dấu hỏng, nội suy gần một nửa số kênh thì dữ liệu không còn đáng tin. Không ai bị loại theo tiêu chí hành vi (Bảng~\ref{tab:data}). Phân tích dùng \textbf{41 người, 21\,990 lần thử}, trong đó $14{,}2\%$ là target. Ngưỡng loại epoch tự động có trung vị 122~µV, và trung bình $28$ trên $80$ thành phần ICA mỗi người bị loại ($35\%$ tổng số thành phần; $87\%$ trong các thành phần bị loại là nhãn ``cơ'' của ICLabel).
+
+\input{generated/data_table}
+
+Trước khi phân loại, chúng tôi kiểm tra rằng dữ liệu có đúng đáp ứng P300. Hình~\ref{fig:erp} cho thấy ở Pz, ERP của target lệch dương rõ so với standard trong khoảng $300$--$600$~ms, còn ở Fz thì lệch âm, đúng dạng sóng trong slide của đề bài. Sóng hiệu target trừ standard trong cửa sổ này có trung bình $+6{,}37$~µV ở Pz ($\mathrm{SD}=2{,}42$; $t(40)=16{,}9$; $d_z=2{,}63$; $p<10^{-19}$), dương ở \textbf{cả 41 người}. Tương tự ở CPz ($+5{,}10$~µV) và POz ($+4{,}98$~µV), đều dương ở 41/41 người. Ở Cz hiệu ứng nhỏ hơn ($+2{,}15$~µV, 37/41 người dương), còn ở Fz đảo dấu ($-1{,}71$~µV; $t=-4{,}77$; $p=2{,}5\times10^{-5}$; chỉ 9/41 người dương). Địa hình ở Hình~\ref{fig:topo} gần như phẳng ở $100$--$200$~ms, hơi lệch dương ở trán và âm ở phía sau ở $200$--$300$~ms, rồi xuất hiện một cực dương ở vùng đỉnh--trung tâm từ khoảng $300$~ms và mạnh nhất ở $450$--$600$~ms.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.92\linewidth]{figures/erp_fz_pz.png}
+\caption{ERP trung bình của 41 người ở Fz và Pz. Dải mờ: sai số chuẩn giữa các người; nền xám: $300$--$600$~ms.}
+\label{fig:erp}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=\linewidth]{figures/erp_topomap_diff.png}
+\caption{Địa hình sóng hiệu target trừ standard (trung bình 41 người) theo từng cửa sổ thời gian.}
+\label{fig:topo}
+\end{figure}
+
+\subsection{RQ1: kết quả phân loại đơn lần thử tốt nhất}
+Bảng~\ref{tab:within} và~\ref{tab:cross} cho kết quả của năm mô hình ở hai kịch bản, Hình~\ref{fig:auc} cho phân bố AUC theo từng người.
+\begin{itemize}
+  \item \textbf{Trong từng người:} EEGNet đạt AUC cao nhất, $0{,}960$ (CI $95\%$ $[0{,}945;\,0{,}974]$), ngang LDA ($0{,}956$; chênh lệch $0{,}004$, CI $[-0{,}002;\,0{,}012]$, $p_{\text{Holm}}=0{,}98$). Balanced accuracy tốt nhất là $0{,}900$ (LDA) và $0{,}898$ (EEGNet), F1 của target tốt nhất là $0{,}807$ (LDA).
+  \item \textbf{Xuyên người (người mới chưa từng thấy):} EEG-Conformer đạt AUC cao nhất, $0{,}956$ (CI $[0{,}938;\,0{,}972]$), với balanced accuracy $0{,}896$, sensitivity $0{,}876$, specificity $0{,}916$ và F1 $0{,}746$. Nó hơn EEGNet ($0{,}947$) một biên nhỏ nhưng có ý nghĩa ($\Delta=0{,}009$; $p_{\text{Holm}}=3\times10^{-4}$).
+\end{itemize}
+Vì vậy, câu trả lời cho RQ1 là: \textbf{AUC khoảng $0{,}96$ và balanced accuracy khoảng $0{,}90$}, đạt được cả khi tập kiểm tra là người hoàn toàn mới (Conformer, AUC $0{,}956$). F1 của target thấp hơn nhiều ($0{,}75$--$0{,}81$) vì lớp target chỉ chiếm $14\%$ số lần thử, nên precision thấp hơn recall. Chất lượng khác nhau nhiều giữa các người: ở kịch bản xuyên người, $36/41$ người có AUC $\ge 0{,}9$ với Conformer, nhưng người thấp nhất chỉ đạt $0{,}74$. Sub-07 là người khó nhất với \emph{cả năm mô hình}, và cũng là người có hit rate thấp nhất ($0{,}58$), phù hợp với giải thích rằng người này tham gia nhiệm vụ kém tập trung. Kết quả của các mô hình tương quan mạnh theo người ($r=0{,}75$--$0{,}97$ giữa các cặp mô hình ở kịch bản xuyên người), nghĩa là độ khó chủ yếu là thuộc tính của dữ liệu từng người chứ không phải của mô hình.
+
+\input{generated/summary_within}
+\input{generated/summary_cross}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.78\linewidth]{figures/auc_within.png}\\[2pt]
+\includegraphics[width=0.78\linewidth]{figures/auc_cross.png}
+\caption{AUC của từng người (mỗi chấm một người) và trung bình, kịch bản trong từng người (trên) và xuyên người (dưới).}
+\label{fig:auc}
+\end{figure}
+
+\subsection{Phân tích đối chứng: ảnh hưởng của phản ứng bấm phím}
+Chỉ lớp target đi kèm phím bấm (thời gian phản ứng trung bình $534\pm 67$~ms), nên bộ phân loại có thể một phần dựa vào điện thế vận động thay vì P300. Chúng tôi kiểm tra bằng LDA xuyên người (Bảng~\ref{tab:control}, Hình~\ref{fig:control}).
+\begin{itemize}
+  \item Giải mã theo thời gian: AUC xấp xỉ ngẫu nhiên đến khoảng $100$~ms ($0{,}51$), vượt $0{,}6$ tại khoảng $211$~ms, vượt $0{,}7$ tại $242$~ms và đạt đỉnh $0{,}84$ tại $492$~ms, tức là phần lớn đỉnh nằm \emph{trước} thời gian phản ứng trung bình.
+  \item Chỉ dùng cửa sổ $100$--$400$~ms (trước phần lớn các lần bấm phím), AUC vẫn là $0{,}848$.
+  \item Standard so với distractor (cả hai đều không bấm phím) đạt AUC $0{,}867$.
+\end{itemize}
+Do đó phần lớn khả năng phân loại \emph{không} đến từ vận động. Tuy vậy, AUC của standard so với target ($0{,}915$) vẫn cao hơn của standard so với distractor ($0{,}867$), và target so với distractor chỉ đạt $0{,}704$, nghĩa là có một phần tín hiệu riêng của target mà dữ liệu này không tách riêng được giữa tính liên quan nhiệm vụ (P3b) và vận động.
+
+\begin{table}[ht]\centering\small
+\caption{Phân tích đối chứng với LDA xuyên người (AUC trung bình $\pm$ độ lệch chuẩn giữa 41 người).}
+\label{tab:control}
+\begin{tabular}{lc}\toprule
+Phân tích & AUC \\ \midrule
+Standard vs target, $100$--$600$~ms (M1 đầy đủ) & $0{,}915\pm0{,}069$ \\
+Standard vs target, chỉ $100$--$400$~ms & $0{,}848\pm0{,}100$ \\
+Standard vs target, chỉ $400$--$600$~ms & $0{,}872\pm0{,}077$ \\
+Standard vs distractor (không bấm phím), $100$--$600$~ms & $0{,}867\pm0{,}076$ \\
+Target vs distractor, $100$--$600$~ms & $0{,}704\pm0{,}103$ \\ \bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.62\linewidth]{figures/control_time_decoding.png}
+\caption{Giải mã theo thời gian (LDA xuyên người, từng mẫu thời gian): AUC trung bình giữa các người, dải mờ là sai số chuẩn. Đường nét đứt cam: thời gian phản ứng trung bình.}
+\label{fig:control}
+\end{figure}
+
+\subsection{RQ2: học sâu có tốt hơn học máy truyền thống không?}
+Bảng~\ref{tab:pair_within} và~\ref{tab:pair_cross} so sánh từng cặp, Bảng~\ref{tab:family_within} và~\ref{tab:family_cross} so sánh theo họ mô hình.
+
+\textbf{Xuyên người: có, và rõ ràng.} Cả hai mô hình học sâu đều hơn cả ba mô hình truyền thống, tất cả sáu cặp DL--ML đều có ý nghĩa sau hiệu chỉnh Holm (kích thước hiệu ứng rank-biserial $|r_{rb}|\ge0{,}94$). Trung bình AUC của hai mô hình học sâu cao hơn trung bình ba mô hình truyền thống $0{,}054$ (CI $[0{,}045;\,0{,}063]$) và học sâu thắng ở \textbf{41/41 người}. So mô hình tốt nhất mỗi họ, Conformer hơn LDA $0{,}041$ (CI $[0{,}031;\,0{,}052]$), thắng ở $40/41$ người.
+
+\textbf{Trong từng người: không có lợi thế rõ.} EEGNet ngang LDA (Bảng~\ref{tab:pair_within}), còn EEG-Conformer \emph{thấp hơn} LDA $0{,}021$ ($p_{\text{Holm}}<10^{-3}$) và ngang xDAWN và Random Forest. Trung bình hai mô hình học sâu cao hơn trung bình ba mô hình truyền thống chỉ $0{,}006$ (CI $[0{,}001;\,0{,}010]$), phần lớn do EEGNet. So mô hình tốt nhất mỗi họ (EEGNet với LDA) thì chênh lệch $+0{,}004$ không có ý nghĩa ($p=0{,}49$; thắng $22/41$ người).
+
+Loại 3 người mà bài báo gốc ghi nhận hiểu nhầm nhiệm vụ (sub-02, 14, 17) không đổi kết luận: ở xuyên người, trung bình AUC của học sâu vẫn cao hơn $0{,}053$ (thắng $38/38$ người), còn trong từng người chênh lệch giữa mô hình tốt nhất hai họ vẫn không có ý nghĩa ($+0{,}003$, $p=0{,}68$).
+
+\input{generated/pairwise_within}
+\input{generated/pairwise_cross}
+\input{generated/family_within}
+\input{generated/family_cross}
+
+\subsection{RQ3: các đặc trưng mà học sâu tìm ra có giải thích được không?}
+Chúng tôi dùng ba loại bằng chứng độc lập, và các mô hình truyền thống đóng vai trò đối chiếu (Hình~\ref{fig:ml_explain}).
+
+\paragraph{Đối chiếu từ các mô hình truyền thống.} Pattern Haufe của LDA khớp địa hình sóng hiệu ERP: tương quan $0{,}89$ ở $100$--$150$~ms, $0{,}97$ ở $150$--$200$~ms và $\ge0{,}99$ từ $200$~ms. Hai bộ lọc xDAWN mạnh nhất của lớp target khớp địa hình ERP ($|r|=0{,}85$ và $0{,}88$). Ở Random Forest, xáo trộn nhóm đặc trưng P300 làm AUC giảm $0{,}123\pm0{,}015$ và nhóm Hjorth $0{,}096\pm0{,}014$, trong khi công suất băng tần chỉ giảm $0{,}020$ và wavelet $0{,}006$. Bỏ nhóm P300 làm AUC xuyên người giảm từ $0{,}899$ xuống $0{,}854$ (Bảng~\ref{tab:ablation}); kênh quan trọng nhất là Pz, và đặc trưng SHAP cao nhất là biên độ trung bình $300$--$500$~ms ở Pz, tiếp theo là các tham số Hjorth ở CPz, CP2, CP1. Như vậy các mô hình truyền thống đều dựa vào đáp ứng P300 ở vùng đỉnh trung tâm.
+
+\paragraph{Học sâu 1: Integrated Gradients.} Bảng~\ref{tab:explain_maps} và Hình~\ref{fig:m4_time}--\ref{fig:m5_time} cho thấy theo thời gian, bản đồ đóng góp của cả hai mô hình bám sát sóng hiệu ERP: tương quan Spearman $0{,}84$ (EEGNet) và $0{,}90$ (Conformer), so với $0{,}56$ và $0{,}73$ ở mô hình khởi tạo ngẫu nhiên, và tỉ lệ đóng góp rơi vào $300$--$600$~ms là $0{,}48$ và $0{,}46$ (mức nếu trải đều theo thời gian là $0{,}30$). \textbf{Theo không gian, bằng chứng yếu hơn}: tương quan địa hình với ERP chỉ là $0{,}32$ ở cả hai mô hình; với Conformer vẫn hơn mô hình ngẫu nhiên ($0{,}07$) nhưng với EEGNet gần như không hơn ($0{,}25$), và tỉ lệ đóng góp ở vùng đỉnh/chẩm của EEGNet ($0{,}155$) thậm chí không cao hơn mô hình ngẫu nhiên ($0{,}167$). Bản đồ địa hình IG của EEGNet (Hình~\ref{fig:m4_topo}) nhiễu và không rõ cực đỉnh. Chúng tôi vì thế không dùng IG theo không gian làm bằng chứng chính.
+
+\paragraph{Học sâu 2: thí nghiệm che.} Bằng chứng mạnh nhất đến từ thí nghiệm che (Bảng~\ref{tab:occlusion}, Hình~\ref{fig:m4_occ}--\ref{fig:m5_occ}). Đặt về 0 nhóm 15 kênh vùng đỉnh/chẩm làm AUC trên tập kiểm tra giảm $0{,}090$ (EEGNet) và $0{,}061$ (Conformer), trong khi che nhóm 15 kênh vùng trán chỉ giảm $0{,}023$ và $0{,}014$, và che 15 kênh ngẫu nhiên chỉ giảm $0{,}013$ và $0{,}006$. Hiệu ứng này xuất hiện ở \textbf{5/5 fold} của cả hai mô hình (z so với kênh ngẫu nhiên từ $2{,}9$ đến $14{,}9$). Theo thời gian, AUC không giảm khi che các cửa sổ trước $100$~ms và giảm nhiều nhất khi che $300$--$600$~ms (cực đại $0{,}032$ tại $497$~ms với EEGNet, $0{,}033$ tại $547$~ms với Conformer), đúng khoảng thời gian của P300.
+
+\paragraph{Kết luận RQ3.} Các đặc trưng mà hai mô hình học sâu tìm ra \emph{giải thích được} ở mức: mô hình dựa vào vùng đỉnh/chẩm và khoảng $300$--$600$~ms, trùng với P300, được chứng minh bằng can thiệp (che) chứ không chỉ bằng bản đồ gán nhãn, và nhất quán với các mô hình truyền thống. Hạn chế: IG theo không gian không đủ tin cậy, và vì lớp target đi kèm phím bấm nên phần ``P300'' này không tách hẳn khỏi tính liên quan nhiệm vụ và vận động (Phần~\ref{sec:discussion}).
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.9\linewidth]{figures/m1_haufe.png}\\[3pt]
+\includegraphics[width=0.9\linewidth]{figures/m2_xdawn.png}\\[3pt]
+\includegraphics[width=0.9\linewidth]{figures/m3_perm.png}
+\caption{Giải thích các mô hình truyền thống. Trên: pattern Haufe của LDA so với sóng hiệu ERP. Giữa: pattern xDAWN của lớp target so với ERP. Dưới: tầm quan trọng hoán vị theo nhóm đặc trưng và theo kênh của Random Forest.}
+\label{fig:ml_explain}
+\end{figure}
+\input{generated/explain_rf_ablation}
+\input{generated/explain_dl_maps}
+\input{generated/explain_dl_occlusion}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{figures/m4_time.png}
+\caption{EEGNet: đóng góp IG theo thời gian so với sóng hiệu ERP và mô hình ngẫu nhiên (trái); mức giảm AUC khi che từng cửa sổ $100$~ms (phải; thanh lỗi: độ lệch chuẩn giữa 5 fold).}
+\label{fig:m4_time}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{figures/m5_time.png}
+\caption{EEG-Conformer: như Hình~\ref{fig:m4_time}.}
+\label{fig:m5_time}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.8\linewidth]{figures/m4_topomaps.png}\\[3pt]
+\includegraphics[width=0.8\linewidth]{figures/m5_topomaps.png}
+\caption{Địa hình đóng góp IG trong $300$--$600$~ms của EEGNet (trên) và EEG-Conformer (dưới) so với ERP và mô hình ngẫu nhiên.}
+\label{fig:m4_topo}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.48\linewidth]{figures/m4_channel_occlusion.png}\hfill
+\includegraphics[width=0.48\linewidth]{figures/m5_channel_occlusion.png}
+\caption{Thí nghiệm che nhóm kênh: mức giảm AUC khi che vùng đỉnh/chẩm, vùng trán, hoặc kênh ngẫu nhiên. Trái: EEGNet. Phải: EEG-Conformer.}
+\label{fig:m4_occ}\label{fig:m5_occ}
+\end{figure}

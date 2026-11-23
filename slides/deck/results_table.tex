@@ -1,0 +1,13 @@
+\begin{tabular}{@{}l ccccc @{\hspace{4mm}} ccccc@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Within-subject} (5-fold CV in each person)} & \multicolumn{5}{c}{\textbf{Cross-subject} (unseen people)} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Model & AUC & Bal.\,acc & F1 & Sens. & Spec. & AUC & Bal.\,acc & F1 & Sens. & Spec. \\
+\midrule
+\textcolor{cM1}{$\blacksquare$}\, M1 LDA & 0.956 & \textbf{0.900} & \textbf{0.807} & 0.845 & \textbf{0.955} & 0.915 & 0.835 & 0.638 & 0.795 & 0.875 \\
+\textcolor{cM2}{$\blacksquare$}\, M2 xDAWN+Riemann & 0.935 & 0.862 & 0.752 & 0.776 & 0.949 & 0.881 & 0.790 & 0.556 & 0.730 & 0.850 \\
+\textcolor{cM3}{$\blacksquare$}\, M3 Random Forest & 0.935 & 0.862 & 0.667 & \textbf{0.856} & 0.867 & 0.899 & 0.795 & 0.540 & 0.787 & 0.804 \\
+\textcolor{cM4}{$\blacksquare$}\, M4 EEGNet & \textbf{0.960} & 0.898 & 0.798 & 0.844 & 0.953 & 0.947 & 0.879 & 0.714 & 0.855 & 0.903 \\
+\textcolor{cM5}{$\blacksquare$}\, M5 EEG-Conformer & 0.935 & 0.871 & 0.720 & 0.839 & 0.902 & \textbf{0.956} & \textbf{0.896} & \textbf{0.746} & \textbf{0.876} & \textbf{0.916} \\
+\bottomrule
+\end{tabular}

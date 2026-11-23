@@ -1,0 +1,7 @@
+\section{Dữ liệu}
+\subsection{Bộ dữ liệu và tác vụ oddball}
+Chúng tôi dùng bộ dữ liệu Nencki-Symfonia~\cite{dzianok2022} (OpenNeuro \texttt{ds004621}, cũng là GigaDB 100990, giấy phép CC0), gồm EEG của 42 người trưởng thành khỏe mạnh. EEG được ghi bằng hệ thống Brain Products actiCHamp với 128 điện cực hoạt động, tần số lấy mẫu 1000~Hz, tham chiếu trực tuyến tại FCz. Trong tệp dữ liệu có 127 kênh vì kênh tham chiếu không được lưu. Chúng tôi chỉ dùng tác vụ oddball: ba kích thích (mục tiêu \emph{þ}, gây nhiễu \emph{Þ}, thường gặp \emph{p}) xuất hiện theo thứ tự giả ngẫu nhiên, không có hai kích thích hiếm liên tiếp. Mỗi phiên gồm 660 kích thích (khoảng 76\% thường gặp, 12\% mục tiêu, 12\% gây nhiễu), mỗi kích thích hiển thị 200~ms, khoảng giữa các kích thích 1200--1600~ms. Người tham gia bấm một phím khi thấy mục tiêu và không phản hồi với hai loại còn lại.
+
+\subsection{Tiêu chí chọn người tham gia}
+Bài toán của chúng tôi là standard so với target, nên chúng tôi loại những người không thực hiện đúng nhiệm vụ, tính từ phím bấm ghi trong tệp sự kiện: (a) tỉ lệ bấm phím đúng khi gặp mục tiêu (hit rate) nhỏ hơn $0{,}5$, hoặc (b) tỉ lệ bấm phím khi gặp kích thích thường gặp lớn hơn $0{,}5$. Một phản hồi được tính cho kích thích nếu xảy ra trong khoảng $150$--$1200$~ms sau kích thích. Phản hồi với kích thích gây nhiễu không được dùng để loại người, vì lớp này không tham gia bài toán. Danh sách người bị loại và thống kê hành vi được nêu ở Phần~\ref{sec:results}.
+

@@ -1,0 +1,17 @@
+\begin{table}[ht]\centering\scriptsize
+\caption{So sánh cặp các mô hình xuyên người: chênh lệch AUC trung bình theo người, khoảng tin cậy bootstrap, kích thước hiệu ứng rank-biserial, và $p$ của kiểm định Wilcoxon ghép cặp (thô và hiệu chỉnh Holm). Dấu $^{*}$: có ý nghĩa sau hiệu chỉnh ($p_{\text{Holm}}<0{,}05$).}
+\label{tab:pair_cross}
+\begin{tabular}{lccccc}\toprule
+Cặp (A $-$ B) & $\Delta$AUC & CI 95\% & $r_{rb}$ & $p$ thô & $p$ Holm \\ \midrule
+M1 LDA $-$ M2 xDAWN+Riemann & 0,034 & [0,024; 0,046] & 0,87 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M1 LDA $-$ M3 Random Forest & 0,017 & [0,005; 0,028] & 0,51 & 0,004 & 0,008$^{*}$ \\
+M1 LDA $-$ M4 EEGNet & -0,032 & [-0,040; -0,024] & -0,95 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M1 LDA $-$ M5 EEG-Conformer & -0,041 & [-0,052; -0,031] & -0,97 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M2 xDAWN+Riemann $-$ M3 Random Forest & -0,018 & [-0,031; -0,004] & -0,48 & 0,007 & 0,008$^{*}$ \\
+M2 xDAWN+Riemann $-$ M4 EEGNet & -0,066 & [-0,081; -0,053] & -0,99 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M2 xDAWN+Riemann $-$ M5 EEG-Conformer & -0,075 & [-0,092; -0,061] & -0,99 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M3 Random Forest $-$ M4 EEGNet & -0,049 & [-0,059; -0,039] & -1,00 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M3 Random Forest $-$ M5 EEG-Conformer & -0,058 & [-0,069; -0,047] & -1,00 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+M4 EEGNet $-$ M5 EEG-Conformer & -0,009 & [-0,014; -0,005] & -0,67 & $<10^{-3}$ & $<10^{-3}$$^{*}$ \\
+\bottomrule\end{tabular}
+\end{table}

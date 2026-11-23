@@ -1,0 +1,10 @@
+{
+ "within": {
+  "best_model": "M4_EEGNet",
+  "best_auc": 0.9603180286442159
+ },
+ "cross": {
+  "best_model": "M5_EEGConformer",
+  "best_auc": 0.9564653624763041
+ }
+}

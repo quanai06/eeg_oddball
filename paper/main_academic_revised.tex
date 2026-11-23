@@ -1,0 +1,488 @@
+% Biên dịch bằng XeLaTeX.
+\documentclass[10pt,journal]{IEEEtran}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Menlo}[Scale=0.85]
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb,newtxmath}
+\usepackage{booktabs,graphicx,xcolor,multirow,url,cite}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{./}}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\AUC}{AUC}
+\newcommand{\X}{\mathbf{X}}
+\newcommand{\x}{\mathbf{x}}
+\newcommand{\R}{\mathbb{R}}
+
+% Giữ bố cục IEEE gọn và thống nhất.
+\setlist[itemize]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=*,topsep=2pt,itemsep=2pt,parsep=0pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{6pt plus 1pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 1pt minus 2pt}
+
+\begin{document}
+\title{\fontsize{20}{23}\selectfont So sánh học sâu và phương pháp truyền thống trong giải mã P300}
+\author{\IEEEauthorblockN{[Tên nhóm và tên các thành viên]}\\
+\IEEEauthorblockA{Học phần Neuroimaging, báo cáo dự án nhỏ}}
+\maketitle
+
+\begin{abstract}
+\mdseries
+P300 là điện thế liên quan đến sự kiện được gợi ra bởi kích thích hiếm có ý nghĩa đối với nhiệm vụ. Trong các hệ thống giao diện não--máy tính dựa trên P300, việc nhận diện đáp ứng từ từng lượt EEG và tổng quát hóa sang cá nhân không có trong tập huấn luyện vẫn là những thách thức quan trọng. Nghiên cứu so sánh năm bộ giải mã: LDA co rút, xDAWN kết hợp hình học Riemann, Random Forest với đặc trưng thủ công, EEGNet và EEG-Conformer. Dữ liệu gồm EEG 126 kênh từ 41 người trưởng thành khỏe mạnh, với 21\,990 lượt thử và 14,2\% lượt mục tiêu trong tác vụ oddball. Các phương pháp được đánh giá theo cùng quy trình tiền xử lý và phân hoạch dữ liệu trong hai thiết lập: trong từng cá nhân và giữa các cá nhân. Ở thiết lập giữa các cá nhân, EEG-Conformer đạt ROC-AUC 0,956 và độ chính xác cân bằng 0,896. AUC trung bình của nhóm học sâu cao hơn nhóm phương pháp truyền thống 0,054, với chênh lệch dương ở cả 41 người tham gia. Trong thiết lập trong từng cá nhân, EEGNet và LDA có hiệu năng tương đương, với chênh lệch AUC 0,004. Che 15 kênh đỉnh--chẩm làm AUC giảm 0,090 ở EEGNet và 0,061 ở EEG-Conformer, lớn hơn mức giảm khi che kênh trán hoặc kênh ngẫu nhiên. Mức giảm chủ yếu xuất hiện trong khoảng 300--600~ms sau kích thích, tương ứng với cửa sổ P300. Integrated Gradients phản ánh đặc điểm thời gian này nhưng không cho thấy phân bố không gian nhất quán. Các đối chứng cho thấy hoạt động nhấn phím không giải thích toàn bộ hiệu năng, dù chưa thể loại trừ hoàn toàn đóng góp của hoạt động vận động. Nhìn chung, kết quả cho thấy ưu thế của học sâu chủ yếu nằm ở khả năng tổng quát hóa giữa các cá nhân; các phép che kênh cung cấp thêm bằng chứng về sự phụ thuộc của mô hình vào thông tin EEG phù hợp với đặc điểm không gian--thời gian của P300.
+\end{abstract}
+
+\begin{IEEEkeywords}
+EEG, điện thế liên quan đến sự kiện, P300, phân loại đơn lần thử, học sâu, tổng quát hóa giữa các cá nhân, giải thích mô hình.
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Giới thiệu}
+P300 là một điện thế dương liên quan đến sự kiện, thường xuất hiện sau kích thích hiếm có ý nghĩa đối với nhiệm vụ và đạt đỉnh trong khoảng 300--600~ms. Đáp ứng này là một đặc trưng quan trọng trong các hệ thống giao diện não--máy tính dựa trên EEG. Khả năng nhận diện P300 từ một lượt thử đơn lẻ có ý nghĩa đối với các ứng dụng giao tiếp và đánh giá chức năng nhận thức~\cite{polich2007,luck2014,blankertz2011,lotte2018}. Tuy nhiên, biên độ P300 thường nhỏ so với hoạt động nền của EEG, khiến việc giải mã đơn lần thử trở nên khó khăn.
+
+Các phương pháp giải mã P300 chủ yếu thuộc hai hướng. Phương pháp truyền thống sử dụng đặc trưng không gian--thời gian được thiết kế trước, bộ phân loại tuyến tính có điều chuẩn hoặc biểu diễn hiệp phương sai trên đa tạp Riemann~\cite{krusienski2006,blankertz2011}. Ngược lại, mạng học sâu có thể học trực tiếp các bộ lọc không gian và thời gian từ dữ liệu. Dù các tổng quan đã ghi nhận cải thiện hiệu năng của học sâu trong phân tích EEG, mức độ cải thiện phụ thuộc vào bộ dữ liệu và giao thức đánh giá; khả năng tái lập của nhiều nghiên cứu vẫn còn hạn chế~\cite{roy2019}. Vì vậy, cần khảo sát mức độ cải thiện của học sâu trong từng cá nhân và giữa các cá nhân, đồng thời xác định liệu mô hình dựa vào hoạt động EEG phù hợp với đáp ứng P300 hay các tín hiệu nhiễu liên quan đến mắt, cơ và phản hồi phím bấm.
+
+Nghiên cứu này sử dụng bộ dữ liệu oddball công khai Nencki--Symfonia~\cite{dzianok2022} và tập trung vào ba câu hỏi:
+\begin{itemize}
+    \item \textbf{RQ1:} Bộ giải mã đạt hiệu năng nào trong phân loại đơn lần thử giữa kích thích thường gặp và kích thích mục tiêu?
+    \item \textbf{RQ2:} Học sâu có vượt trội hơn các phương pháp truyền thống trong thiết lập trong từng cá nhân và giữa các cá nhân hay không?
+    \item \textbf{RQ3:} Các đặc trưng EEG được mô hình sử dụng có phù hợp với đặc điểm không gian--thời gian của đáp ứng P300 hay không?
+\end{itemize}
+
+Để trả lời các câu hỏi này, chúng tôi so sánh năm bộ giải mã trên cùng dữ liệu, quy trình tiền xử lý và các phân hoạch đánh giá. Người tham gia được chọn làm đơn vị suy luận thống kê nhằm tránh xem các fold hoặc lượt thử của cùng một người là những quan sát độc lập. Phân tích mô hình kết hợp mẫu kích hoạt của mô hình tuyến tính, độ quan trọng đặc trưng, Integrated Gradients và phép che kênh trên dữ liệu kiểm tra. Các đối chứng bổ sung đánh giá ảnh hưởng của hoạt động nhấn phím đến kết quả giải mã. Phần còn lại của báo cáo lần lượt trình bày công trình liên quan, phương pháp, thiết kế thực nghiệm, kết quả, thảo luận và kết luận.
+
+\section{Công trình liên quan}
+\subsection{Giải mã ERP đơn lần thử bằng phương pháp truyền thống}
+Phân tích biệt thức tuyến tính (LDA) là một phương pháp cơ sở quan trọng trong giải mã điện thế liên quan đến sự kiện (ERP). Các nghiên cứu về P300 speller cho thấy LDA có hiệu năng cạnh tranh, đặc biệt khi ma trận hiệp phương sai được điều chuẩn bằng phương pháp co rút để xử lý đặc trưng có số chiều lớn~\cite{krusienski2006,blankertz2011}. Bên cạnh đó, xDAWN tăng cường thành phần tín hiệu gợi bằng lọc không gian trước khi phân loại~\cite{rivet2009}. Các phương pháp dựa trên hiệp phương sai và hình học Riemann cung cấp một hướng tiếp cận khác, trong đó cấu trúc xác định dương của ma trận hiệp phương sai được giữ lại trong quá trình biểu diễn~\cite{barachant2012,congedo2017}. Đây là những nhóm phương pháp đối chứng phù hợp cho bài toán BCI dựa trên EEG~\cite{lotte2018}.
+
+\subsection{Học sâu cho EEG và ERP}
+Mạng tích chập đã được áp dụng cho phát hiện P300 từ sớm~\cite{cecotti2011}. Các kiến trúc ConvNet sâu và nông sau đó mở rộng việc học đặc trưng không gian--thời gian cho giải mã EEG~\cite{schirrmeister2017}. EEGNet sử dụng tích chập depthwise và separable để xây dựng một kiến trúc gọn, được đánh giá trên nhiều tác vụ BCI, trong đó có P300~\cite{lawhern2018}. EEG-Conformer kết hợp tích chập với bộ mã hóa Transformer nhằm mô hình hóa quan hệ giữa các đặc trưng ở những thời điểm khác nhau~\cite{song2023}. Một tổng quan hệ thống ghi nhận cải thiện hiệu năng của học sâu so với các phương pháp truyền thống, đồng thời chỉ ra những hạn chế về khả năng tái lập do thiếu dữ liệu và mã nguồn~\cite{roy2019}.
+
+\subsection{Phương pháp luận đánh giá}
+Thứ hạng của các thuật toán BCI có thể thay đổi giữa các bộ dữ liệu và điều kiện thực nghiệm~\cite{jayaram2018}. Với cỡ mẫu nhỏ, sai số của ước lượng kiểm định chéo có thể lớn hơn mức suy ra từ biến thiên giữa các fold~\cite{varoquaux2018}. Vì vậy, so sánh mô hình cần xác định đơn vị suy luận phù hợp và sử dụng các kiểm định ghép cặp hoặc kiểm định tổng quát khi đánh giá nhiều bộ phân loại~\cite{demsar2006}. Các phương pháp Bayes cũng là lựa chọn bổ sung cho phân tích so sánh mô hình~\cite{benavoli2017}. Trong nghiên cứu này, người tham gia được xem là đơn vị suy luận thống kê.
+
+\subsection{Khả năng giải thích mô hình EEG}
+Đối với mô hình tuyến tính, vector trọng số không thể được diễn giải trực tiếp như mức đóng góp của từng cảm biến; cần chuyển đổi chúng thành mẫu kích hoạt để phản ánh cấu trúc tín hiệu~\cite{haufe2014}. Với mạng sâu, các phương pháp như layer-wise relevance propagation và bản đồ kích hoạt lớp đã được sử dụng để trực quan hóa dự đoán~\cite{sturm2016,song2023}. Tuy nhiên, bản đồ saliency có thể không phản ánh đáng tin cậy các tham số đã học, và một số phương pháp attribution có thể cho kết quả tương tự khi trọng số bị ngẫu nhiên hóa~\cite{adebayo2018,hooker2019}. Do đó, cần kết hợp attribution với các phép can thiệp trực tiếp lên đầu vào để kiểm tra ảnh hưởng của những vùng tín hiệu cụ thể~\cite{samek2017}.
+
+\subsection{Vị trí của công trình này}
+Nghiên cứu này kết hợp ba yếu tố: so sánh có kiểm soát năm bộ giải mã đại diện dưới cùng quy trình tiền xử lý và phân hoạch dữ liệu; đánh giá trong từng cá nhân và giữa các cá nhân với suy luận thống kê ở cấp người tham gia; và phân tích tính phù hợp sinh lý bằng các phương pháp giải thích bổ trợ, phép che trên dữ liệu kiểm tra và đối chứng cho hoạt động nhấn phím. Thiết kế này cho phép đánh giá đồng thời hiệu năng, khả năng tổng quát hóa và cơ sở tín hiệu của các dự đoán.
+
+\section{Phương pháp}
+\subsection{Phát biểu bài toán}\label{sec:problem}
+Ký hiệu $\X_i\in\R^{C\times T}$ biểu diễn lượt EEG thứ $i$ sau tiền xử lý, với $C=126$ kênh và $T=128$ mẫu trong khoảng $-200$ đến $800$~ms. Nhãn $y_i\in\{0,1\}$ lần lượt biểu thị kích thích thường gặp và kích thích mục tiêu; $g_i\in\{1,\dots,S\}$ là mã người tham gia. Tỉ lệ lượt mục tiêu là $\pi_1\approx0{,}142$. Mỗi bộ giải mã $f_\theta$ ánh xạ một lượt thử thành điểm số
+\begin{equation}
+s_i=f_\theta(\X_i)\in[0,1],\qquad \hat y_i=\mathbb 1[s_i\ge 0{,}5],
+\label{eq:score}
+\end{equation}
+Trong các mô hình có cân bằng lớp, $s_i$ biểu diễn xác suất dự đoán theo tiên nghiệm lớp bằng nhau hoặc hàm mất mát có trọng số; do đó, ngưỡng 0,5 được sử dụng nhất quán dù dữ liệu mất cân bằng. Ở thiết lập \emph{trong từng cá nhân}, mô hình được huấn luyện và kiểm tra trên các lượt thử khác nhau của cùng một người. Ở thiết lập \emph{giữa các cá nhân}, tập kiểm tra gồm những người không xuất hiện trong tập huấn luyện (Mục~\ref{sec:protocol}). Năm bộ giải mã khác nhau về cách biểu diễn đầu vào và hàm dự đoán.
+
+\subsection{M1: LDA co rút trên biên độ theo cửa sổ}
+\emph{Cơ sở phương pháp.} Các thành phần ERP thường biến thiên tương đối chậm theo thời gian. Vì vậy, trung bình biên độ trong các cửa sổ ngắn có thể giữ lại thông tin của đáp ứng gợi, đồng thời giảm số chiều đầu vào. LDA co rút là bộ phân loại phù hợp với biểu diễn có số chiều lớn~\cite{blankertz2011}.
+
+\emph{Đặc trưng.} Với mười cửa sổ 50~ms liên tiếp $\mathcal W_1,\dots,\mathcal W_{10}$ phủ 100--600~ms, vector đặc trưng $\x_i\in\R^{d}$, $d=C\times10=1260$, gồm
+\begin{equation}
+x_{i,(c,k)}=\frac{1}{|\mathcal W_k|}\sum_{t\in\mathcal W_k}X_{i,c,t},
+\end{equation}
+và mỗi đặc trưng được chuẩn hóa z-score bằng thống kê của tập huấn luyện.
+
+\emph{Bộ phân loại.} Với trung bình lớp $\boldsymbol\mu_0,\boldsymbol\mu_1$ và hiệp phương sai mẫu gộp trong lớp $S$, LDA với tiên nghiệm bằng nhau cho điểm
+\begin{equation}
+\begin{aligned}
+s(\x)&=\sigma\!\big(\mathbf w^\top\x+b\big),\\
+\mathbf w&=\Sigma_\gamma^{-1}(\boldsymbol\mu_1-\boldsymbol\mu_0),\\
+b&=-\tfrac12\mathbf w^\top(\boldsymbol\mu_0+\boldsymbol\mu_1).
+\end{aligned}
+\end{equation}
+với $\sigma$ là hàm logistic. Vì $d$ tương đương số lần thử huấn luyện, $S$ được thay bằng ước lượng co rút~\cite{ledoit2004}
+\begin{equation}
+\Sigma_\gamma=(1-\gamma)S+\gamma\nu I,\qquad \nu=\operatorname{tr}(S)/d,
+\label{eq:shrink}
+\end{equation}
+với $\gamma\in[0,1]$ được tính giải tích từ dữ liệu huấn luyện.
+
+\subsection{M2: lọc không gian xDAWN kết hợp hình học Riemann}
+\emph{Cơ sở phương pháp.} xDAWN tăng cường đáp ứng gợi bằng bộ lọc không gian. Sau bước giảm chiều, mỗi lượt thử được biểu diễn qua ma trận hiệp phương sai và ánh xạ lên không gian tiếp tuyến của đa tạp Riemann. Cách kết hợp này tạo thành một phương pháp đối chứng không dùng học sâu~\cite{rivet2009,barachant2012}.
+
+\emph{PCA không gian.} Dữ liệu được chiếu lên các thành phần chính giải thích 99\% phương sai, sau đó làm trắng để thu được $\tilde\X_i=W\X_i$. Bước này xử lý tình trạng thiếu hạng do loại nhiễu và nội suy kênh.
+
+\emph{xDAWN.} Gọi $P_j\in\R^{k\times T}$ là lần thử trung bình của lớp $j$ và $\Sigma_X$ là hiệp phương sai của tín hiệu đã làm trắng. Với mỗi lớp, các bộ lọc không gian là các vector riêng suy rộng
+\begin{equation}
+\Sigma_{P_j}\,\mathbf v=\lambda\,\Sigma_X\,\mathbf v,
+\end{equation}
+tối đa hóa $\mathbf v^\top\Sigma_{P_j}\mathbf v/\mathbf v^\top\Sigma_X\mathbf v$; $n_f=4$ vector đầu của lớp $j$ tạo thành $V_j\in\R^{k\times n_f}$ và $V=[V_0\ V_1]$.
+
+\emph{Hiệp phương sai và không gian tiếp tuyến.} Mỗi lần thử được biểu diễn bằng hiệp phương sai của ``siêu lần thử'' xếp chồng
+\begin{equation}
+Z_i=\begin{bmatrix}\tilde P\\ V^\top\tilde\X_i\end{bmatrix},\quad \tilde P=\begin{bmatrix}V_0^\top P_0\\ V_1^\top P_1\end{bmatrix},\quad C_i=\hat\Sigma_\mathrm{OAS}(Z_i)\in\mathcal S_{+}^{m},
+\end{equation}
+với $m=4n_f=16$ và bộ ước lượng co rút xấp xỉ oracle (OAS)~\cite{chen2010}. Với $\bar C$ là trung bình Riemann (bất biến affine) của các hiệp phương sai huấn luyện, $C_i$ được ánh xạ lên không gian tiếp tuyến tại $\bar C$,
+\begin{equation}
+\mathbf s_i=\operatorname{vec}\!\Big(\log\!\big(\bar C^{-1/2}C_i\bar C^{-1/2}\big)\Big)\in\R^{m(m+1)/2},
+\end{equation}
+($m(m+1)/2=136$) và một hồi quy logistic có trọng số lớp $s=\sigma(\boldsymbol\beta^\top\mathbf s+b)$ với phạt $\ell_2$ được huấn luyện.
+
+\subsection{M3: Random Forest sử dụng đặc trưng thủ công}\label{sec:m3}
+\emph{Cơ sở phương pháp.} Random Forest đại diện cho quy trình trích xuất đặc trưng thủ công rồi phân loại. Phương pháp này không yêu cầu chuẩn hóa đặc trưng và cho phép đánh giá độ quan trọng của từng nhóm đặc trưng.
+
+\emph{Đặc trưng.} Với mỗi trong 21 kênh giữa, trung tâm và đỉnh, trên đoạn sau kích thích $x(t)$, $t\in[0,800]$~ms, chúng tôi trích 13 đặc trưng thuộc bốn nhóm: (i) log công suất băng $\log\frac{1}{|B|}\sum_{f\in B}\hat P_x(f)$ với $B\in\{\delta,\theta,\alpha,\beta\}$ từ mật độ phổ công suất $\hat P_x$; (ii) log năng lượng $\log\sum_t d_j(t)^2$ của các hệ số chi tiết wavelet Daubechies-4 $d_j$ ở ba mức; (iii) đặc trưng P300, gồm biên độ đỉnh $a=\max_{t\in[250,600]}x(t)$, độ trễ $\tau=\arg\max_{t\in[250,600]}x(t)$ và biên độ trung bình trong 300--500~ms; (iv) tham số Hjorth: activity $\operatorname{var}(x)$, mobility $\sqrt{\operatorname{var}(\dot x)/\operatorname{var}(x)}$ và complexity $\mathrm{mob}(\dot x)/\mathrm{mob}(x)$. Tổng cộng có $273$ đặc trưng.
+
+\emph{Bộ phân loại.} Rừng lấy trung bình xác suất lớp của $B=500$ cây được xây trên các mẫu bootstrap cân bằng lớp,
+\begin{equation}
+p(\x)=\frac1B\sum_{b=1}^{B}p_b(\x).
+\end{equation}
+Xác suất của rừng không cân bằng giữa các lớp, nên một ngưỡng $\tau^\ast$ tối đa hóa độ chính xác cân bằng trên dự đoán out-of-bag của tập huấn luyện được ước lượng, và điểm số được dịch trong miền logit, $s=\sigma(\operatorname{logit}p-\operatorname{logit}\tau^\ast)$, giữ nguyên AUC và đưa điểm vận hành về 0,5.
+
+\subsection{M4: EEGNet}
+\emph{Cơ sở phương pháp.} EEGNet~\cite{lawhern2018} học bộ lọc thời gian và không gian trực tiếp từ EEG. Tích chập depthwise cho phép mô hình hóa lọc thời gian và lọc không gian với số tham số tương đối nhỏ.
+
+\emph{Kiến trúc.} Với $\X\in\R^{1\times C\times T}$ coi như ảnh một kênh:
+\begin{align}
+H_1&=\mathrm{BN}\big(\mathrm{Conv}_{1\times K}(\X)\big),\quad F_1\ \text{bộ lọc},\ K=64,\\
+H_2&=\mathrm{Drop}\,\mathrm{Pool}_{1\times4}\,\mathrm{ELU}\,\mathrm{BN}\big(\mathrm{DWConv}_{C\times1}(H_1)\big),\\
+H_3&=\mathrm{Drop}\,\mathrm{Pool}_{1\times8}\,\mathrm{ELU}\,\mathrm{BN}\big(\mathrm{SepConv}_{1\times16}(H_2)\big),\\
+s&=\softmax\big(W\operatorname{vec}(H_3)+\mathbf b\big)_1,
+\end{align}
+với $F_1=8$ bộ lọc thời gian, một tích chập depthwise trải trên toàn bộ $C$ kênh học $D=2$ bộ lọc không gian cho mỗi bộ lọc thời gian, một tích chập tách $\mathrm{SepConv}$ (depthwise rồi pointwise, $F_2=F_1D=16$), dropout 0,25, và 3\,250 tham số huấn luyện được.
+
+\subsection{M5: EEG-Conformer}
+\emph{Cơ sở phương pháp.} EEG-Conformer~\cite{song2023} kết hợp tích chập để trích xuất đặc trưng cục bộ với bộ mã hóa Transformer. Cơ chế self-attention cho phép mô hình hóa quan hệ giữa các thời điểm khác nhau trong cùng một lượt EEG.
+
+\emph{Kiến trúc.} Một tích chập thời gian (40 bộ lọc dài 16 mẫu) và một tích chập không gian trên mọi kênh, theo sau là batch normalization, ELU và average pooling (16 mẫu, bước 4), biến một lần thử thành $L=25$ token $\mathbf z_1,\dots,\mathbf z_L\in\R^{d}$, $d=40$. Mỗi trong ba lớp mã hóa áp dụng, với layer normalization $\mathrm{LN}$,
+\begin{equation}
+\begin{aligned}
+\mathbf Z'&=\mathbf Z+\mathrm{MHA}(\mathrm{LN}(\mathbf Z)),\\
+\mathbf Z&\leftarrow\mathbf Z'+\mathrm{FFN}(\mathrm{LN}(\mathbf Z')),\\
+A&=QK^\top/\sqrt{d_k},\\
+\mathrm{Attn}(Q,K,V)&=\softmax(A)V.
+\end{aligned}
+\end{equation}
+với $h=10$ đầu attention có chiều $d_k=d/h=4$. Một bộ phân loại kết nối đầy đủ ánh xạ các token được làm phẳng thành hai đầu ra và softmax cho $s$. Mô hình có 527\,746 tham số. Khi huấn luyện, đầu vào z-score được tăng cường bằng dịch thời gian ngẫu nhiên có đệm không $\delta\sim\mathcal U\{-5,\dots,5\}$ mẫu và nhiễu cộng $\boldsymbol\epsilon\sim\mathcal N(0;0{,}05^2)$.
+
+\subsection{Hàm mục tiêu huấn luyện của các mô hình sâu}
+Cả hai mạng được huấn luyện bằng hàm mất mát cross-entropy có trọng số. Trọng số của mỗi lớp tỉ lệ nghịch với tần suất xuất hiện của lớp đó:
+\begin{equation}
+\mathcal L(\theta)=-\frac1n\sum_{i=1}^{n}w_{y_i}\log p_\theta(y_i\mid\X_i),\qquad w_k=\frac{n}{2n_k},
+\end{equation}
+với AdamW~\cite{loshchilov2019} (suy giảm trọng số 0,01), tách suy giảm trọng số khỏi cập nhật thích nghi $\theta\leftarrow\theta-\eta\big(\hat m/(\sqrt{\hat v}+\epsilon)+\lambda\theta\big)$, và dừng sớm theo hàm mất mát có trọng số trên validation.
+
+\subsection{Phương pháp giải thích}
+\emph{Mẫu kích hoạt (M1, M2).} Vector trọng số $\mathbf w$ của mô hình tuyến tính không thể được diễn giải trực tiếp như mức đóng góp của từng cảm biến. Vì vậy, chúng tôi chuyển đổi vector trọng số thành mẫu kích hoạt theo phương pháp của Haufe và cộng sự~\cite{haufe2014}:
+\begin{equation}
+\mathbf a=\frac{\Sigma_x\mathbf w}{\mathbf w^\top\Sigma_x\mathbf w}
+\end{equation}
+cho biết các cảm biến nào mang tín hiệu phân biệt, với $\Sigma_x$ là hiệp phương sai của đặc trưng. Với xDAWN, cùng phép biến đổi được áp dụng cho từng bộ lọc không gian.
+
+\emph{Độ quan trọng hoán vị và loại bỏ đặc trưng (M3).} Với nhóm đặc trưng $g$, độ quan trọng hoán vị được xác định bằng: $\mathrm{PI}(g)=\AUC-\frac1R\sum_{r=1}^{R}\AUC\big(\X^{(g,r)}\big)$, trong đó $\X^{(g,r)}$ có các cột của $g$ bị hoán vị giữa các lần thử giữ ra. Giá trị SHAP~\cite{lundberg2017} cho đóng góp của từng đặc trưng, và phân tích loại bỏ huấn luyện lại rừng khi bỏ hoặc chỉ giữ từng nhóm đặc trưng.
+
+\emph{Integrated Gradients (M4, M5).} Với một lần thử $\X$, đầu vào tham chiếu $\X'=\mathbf 0$, tương ứng với giá trị trung bình của từng kênh sau chuẩn hóa z-score, cùng đầu ra lớp mục tiêu $F_1$,
+\begin{equation}
+\mathrm{IG}_{c,t}(\X)=(X_{c,t}-X'_{c,t})\,\frac1m\sum_{j=1}^{m}\frac{\partial F_1\big(\X'+\tfrac jm(\X-\X')\big)}{\partial X_{c,t}}
+\end{equation}
+với $m=16$ bước tích phân~\cite{sundararajan2017}. Độ lớn attribution $A_{c,t}=\mathbb E_i|\mathrm{IG}_{c,t}(\X_i)|$ trên các lần thử mục tiêu giữ ra được tóm tắt bằng đường phân bố theo thời gian $a(t)=\sum_cA_{c,t}$ và đường phân bố theo không gian $a_c=\sum_{t\in W}A_{c,t}$, $W=[300,600]$~ms. Chúng được so với hiệu ERP $\Delta_{c,t}$ (trung bình toàn nhóm mục tiêu trừ thường gặp) qua $e(t)=\sum_c|\Delta_{c,t}|$ và $e_c=\sum_{t\in W}|\Delta_{c,t}|$ bằng $\rho$ Spearman, và với tỉ lệ attribution $\sum_{t\in W}a(t)/\sum_ta(t)$. Như một kiểm tra tính hợp lệ~\cite{adebayo2018}, cùng các thống kê này được tính cho cùng kiến trúc với trọng số khởi tạo lại.
+
+\emph{Che (M4, M5).} Với một tập $\mathcal S$ các phần tử (kênh, thời gian), đặt $\X^{(\mathcal S)}_{c,t}=0$ nếu $(c,t)\in\mathcal S$ và $X_{c,t}$ nếu ngược lại. Độ quan trọng của $\mathcal S$ là mức giảm AUC trên dữ liệu giữ ra,
+\begin{equation}
+\Delta_\mathcal S=\AUC\big(f(\X)\big)-\AUC\big(f(\X^{(\mathcal S)})\big).
+\end{equation}
+Chúng tôi che các cửa sổ 100~ms trên mọi kênh, và các nhóm 15 kênh đỉnh--chẩm (quanh Pz) hoặc 15 kênh trán (quanh Fz) trên mọi thời điểm (Bảng~\ref{tab:groups}), được chọn từ trước theo địa hình P300. Mốc so sánh là trung bình $\bar\Delta_\mathrm{rand}$ và độ lệch chuẩn $\mathrm{sd}_\mathrm{rand}$ trên 20 nhóm kênh ngẫu nhiên cùng kích thước, cho điểm $z=(\Delta_\mathcal S-\bar\Delta_\mathrm{rand})/\mathrm{sd}_\mathrm{rand}$.
+
+\subsection{Kiểm soát ảnh hưởng của hoạt động nhấn phím}\label{sec:controlmethod}
+Tất cả lượt mục tiêu đều đi kèm phản hồi phím bấm; thời gian phản ứng trung bình là $534\pm67$~ms giữa những người tham gia. Vì vậy, hiệu năng giải mã có thể chịu ảnh hưởng của hoạt động vận động. Chúng tôi sử dụng LDA trong thiết lập giữa các cá nhân để thực hiện ba đối chứng: giải mã theo từng thời điểm nhằm xác định thời điểm tín hiệu trở nên phân biệt; giới hạn cửa sổ phân tích ở 100--400~ms hoặc 400--600~ms; và so sánh các cặp lớp không có phản hồi phím bấm.
+
+%=====================================================================
+\section{Thí nghiệm}
+\subsection{Dữ liệu và tác vụ}
+Thực nghiệm sử dụng tác vụ oddball trong bộ dữ liệu Nencki--Symfonia~\cite{dzianok2022}, được ghi từ 42 người trưởng thành khỏe mạnh bằng hệ thống 128 điện cực ở tần số lấy mẫu 1~kHz. Tác vụ gồm ba loại kích thích: thường gặp, mục tiêu hiếm và gây nhiễu hiếm. Mỗi phiên có 660 kích thích, với tỷ lệ xấp xỉ 76\%, 12\% và 12\%; thời lượng hiển thị là 200~ms và khoảng cách giữa hai kích thích là 1200--1600~ms. Người tham gia được yêu cầu nhấn phím khi xuất hiện kích thích mục tiêu. Bài toán chính là phân loại nhị phân giữa kích thích thường gặp và kích thích mục tiêu; các lượt gây nhiễu chỉ được sử dụng trong phân tích đối chứng.
+
+\subsection{Chọn người tham gia}
+Phản hồi được gán cho một kích thích nếu phím bấm xuất hiện trong vòng 150--1200~ms sau kích thích đó. Cả 42 người đều đạt hit rate ít nhất 0,5 và tỷ lệ phản hồi với kích thích thường gặp không quá 0,5. Ba người có phản hồi với 77--99\% kích thích gây nhiễu, nhưng hầu như không phản hồi với kích thích thường gặp; họ được giữ lại vì vẫn phân biệt được hai lớp mục tiêu của nghiên cứu. Ảnh hưởng của việc loại ba người này được kiểm tra trong phân tích độ vững tại Mục~\ref{sec:robust}. Một người bị loại do 57 trong số 125 kênh da đầu bị đánh dấu hỏng, vượt ngưỡng loại 20\%. Mẫu phân tích cuối cùng gồm 41 người.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_overview.pdf}
+\caption{Sơ đồ tổng quan của nghiên cứu, gồm quy trình tiền xử lý, hai thiết lập đánh giá và năm bộ giải mã. Người tham gia là đơn vị suy luận thống kê.}\label{fig:overview}
+\end{figure*}
+
+\subsection{Tiền xử lý}
+Toàn bộ quy trình tiền xử lý được áp dụng độc lập cho từng người tham gia và giống nhau đối với cả năm bộ giải mã (Hình~\ref{fig:overview}):
+\begin{enumerate}
+\item Loại bỏ hai điện cực dái tai; áp dụng bộ lọc notch tại 50 và 100~Hz.
+\item Phát hiện kênh hỏng theo các tiêu chí PREP~\cite{bigdely2015} và nội suy các kênh này.
+\item Khôi phục kênh tham chiếu trực tuyến và tham chiếu lại dữ liệu theo trung bình toàn bộ kênh.
+\item Huấn luyện ICA bằng thuật toán extended infomax~\cite{ablin2018} trên bản sao lọc 1--100~Hz để tăng độ ổn định của phân rã~\cite{winkler2015}. Loại các thành phần được ICLabel~\cite{pion2019} xác định là nhiễu mắt, tim, cơ, lưới điện hoặc kênh với xác suất từ 0,8 trở lên.
+\item Lọc thông dải 0,1--30~Hz và áp dụng nghiệm ICA cho dữ liệu.
+\item Cắt epoch từ $-200$ đến 800~ms, hiệu chỉnh đường nền trên khoảng $[-200,0]$~ms và loại các epoch nhiễu bằng ngưỡng biên độ đỉnh--đỉnh tự động theo từng người~\cite{jas2017}; ngưỡng tối đa là 300~\textmu V.
+\item Hạ mẫu về 128~Hz. Mỗi epoch thu được có kích thước $126\times128$ và được ký hiệu là $\X_i$ (Mục~\ref{sec:problem}).
+\end{enumerate}
+Các thống kê sau tiền xử lý được trình bày trong Bảng~\ref{tab:data}. ICLabel phân loại 46\% trong số 3\,274 thành phần là hoạt động cơ; trung bình 35\% số thành phần bị loại. Ảnh hưởng của chính sách loại thành phần được đánh giá thêm tại Mục~\ref{sec:robust}.
+
+\begin{table}[t]\centering\caption{Đặc điểm dữ liệu sau tiền xử lý. Giá trị được trình bày dưới dạng trung bình và độ lệch chuẩn giữa 41 người tham gia.}\label{tab:data}
+\footnotesize\begin{tabular}{lr}\toprule Đại lượng & Giá trị \\ \midrule
+Số người phân tích / ghi hình & 41 / 42 \\
+Hit rate (mục tiêu) & 0,95\,$\pm$\,0,08 \\
+Tỉ lệ bấm phím với kích thích thường gặp & 0,004\,$\pm$\,0,007 \\
+Thời gian phản ứng với mục tiêu (ms) & 534\,$\pm$\,67 \\
+Số kênh nội suy mỗi người & 4,2 (khoảng 0--14) \\
+Số thành phần ICA mỗi người & 80 \\
+Số thành phần ICA bị loại mỗi người & 28,0 (khoảng 8--45) \\
+Ngưỡng loại epoch, trung vị (\textmu V) & 122 \\
+Số epoch thường gặp giữ lại mỗi người & 460\,$\pm$\,55 \\
+Số epoch mục tiêu giữ lại mỗi người & 76\,$\pm$\,7 \\
+Tổng số lần thử / tỉ lệ mục tiêu & 21\,990 / 14,2\% \\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{Giao thức đánh giá}\label{sec:protocol}
+Ở thiết lập \emph{trong từng cá nhân}, dữ liệu của mỗi người được chia bằng kiểm định chéo phân tầng 5 fold. Ở thiết lập \emph{giữa các cá nhân}, 41 người được chia thành năm nhóm gồm 8--9 người; mỗi nhóm lần lượt làm tập kiểm tra, trong khi mô hình được huấn luyện trên 32--33 người còn lại. Do đó, không có dữ liệu của người trong tập kiểm tra xuất hiện trong quá trình huấn luyện. Các phân hoạch được tạo một lần và dùng chung cho mọi bộ giải mã. Mọi bước chuẩn hóa, phép chiếu và lựa chọn ngưỡng chỉ được ước lượng trên tập huấn luyện. Với mô hình học sâu, 15\% dữ liệu huấn luyện được tách làm tập validation và chỉ dùng cho dừng sớm.
+
+\subsection{Thước đo}
+Thước đo chính là diện tích dưới đường cong ROC (ROC-AUC)~\cite{fawcett2006}, được xác định từ xác suất một lượt mục tiêu nhận điểm cao hơn một lượt thường gặp. Thước đo này không phụ thuộc ngưỡng phân loại và phù hợp với dữ liệu mất cân bằng. Tại ngưỡng 0,5, chúng tôi bổ sung độ nhạy, độ đặc hiệu, độ chính xác cân bằng~\cite{brodersen2010} và F1 của lớp mục tiêu. Độ chính xác thông thường không được sử dụng do tỷ lệ lượt mục tiêu chỉ là 14,2\%. Mỗi thước đo được tính riêng cho từng người sau khi tổng hợp qua các fold.
+
+\subsection{Phân tích thống kê}
+Các fold và lượt thử của cùng một người không độc lập; do đó, xem fold là đơn vị thống kê có thể đánh giá thấp độ bất định của ước lượng~\cite{varoquaux2018}. Chúng tôi sử dụng người tham gia làm đơn vị suy luận, thu được một giá trị cho mỗi người và mỗi bộ giải mã bằng cách lấy trung bình qua các fold. Kết quả được trình bày dưới dạng trung bình, độ lệch chuẩn giữa người tham gia và khoảng tin cậy bootstrap 95\% với $10^4$ lần lấy mẫu lại~\cite{efron1993}. So sánh cặp được thực hiện bằng kiểm định Wilcoxon hai phía, hiệu chỉnh Holm cho mười cặp trong mỗi giao thức và báo cáo kích thước hiệu ứng rank-biserial~\cite{wilcoxon1945,holm1979,kerby2014}. Kiểm định Friedman được dùng để đánh giá khác biệt tổng thể giữa năm bộ giải mã trước khi thực hiện so sánh cặp~\cite{demsar2006}. Hai so sánh được xác định trước cho RQ2 gồm trung bình nhóm học sâu so với nhóm truyền thống và mô hình tốt nhất của mỗi nhóm. Khoảng cách tổng quát hóa được đánh giá bằng kiểm định Wilcoxon ghép cặp giữa hai giao thức.
+
+\subsection{Huấn luyện và siêu tham số}
+Các siêu tham số trong Bảng~\ref{tab:models} được xác định trước theo tài liệu và không tinh chỉnh trên tập kiểm tra. Mạng sâu được huấn luyện với kích thước batch là 64 trong tối đa 100 epoch; dừng sớm được kích hoạt nếu hàm mất mát trên tập validation không cải thiện sau 15 epoch, sau đó khôi phục trọng số tốt nhất. EEG-Conformer được huấn luyện với ba lần khởi tạo, còn EEGNet được huấn luyện một lần do chi phí tính toán cao hơn. Các phân tích được thực hiện bằng những thư viện Python mã nguồn mở~\cite{gramfort2013,pedregosa2011,paszke2019,kokhlikyan2020}.
+
+\begin{table*}[t]\centering
+\caption{Cấu hình của năm bộ giải mã. Siêu tham số được xác định trước; tập validation chỉ được dùng để dừng sớm các mô hình học sâu.}\label{tab:models}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llp{9.4cm}l}\toprule
+ & Mô hình & Đầu vào và cấu hình & Tham số \\ \midrule
+M1 & LDA, co rút~\cite{blankertz2011,ledoit2004} & Biên độ trung bình của mỗi kênh trong mười cửa sổ 50~ms phủ 100--600~ms ($126\times10=1260$ đặc trưng), chuẩn hóa z-score; xác suất tiền nghiệm hai lớp bằng nhau & 1\,260 trọng số \\
+M2 & xDAWN + Riemann~\cite{rivet2009,barachant2012} & Lọc thông dải 1--20~Hz, 0--800~ms; PCA không gian (99\% phương sai) và làm trắng; 4 bộ lọc xDAWN mỗi lớp; hiệp phương sai OAS~\cite{chen2010}; ánh xạ không gian tiếp tuyến; hồi quy logistic ($C=1$, cân bằng lớp) & -- \\
+M3 & Random Forest~\cite{breiman2001} & 273 đặc trưng thủ công từ 21 kênh giữa/đỉnh (Mục~\ref{sec:m3}); 500 cây, lá tối thiểu 3, lấy mẫu con cân bằng; ngưỡng out-of-bag & -- \\
+M4 & EEGNet~\cite{lawhern2018} & Đầu vào $126\times128$, z-score theo kênh; $F_1{=}8$, $D{=}2$, nhân thời gian 64, dropout 0,25; AdamW~\cite{loshchilov2019}, tốc độ học $10^{-3}$ & 3\,250 \\
+M5 & EEG-Conformer~\cite{song2023} & Cùng đầu vào; 40 bộ lọc thời gian (16 mẫu), pooling 16/bước 4, 3 lớp Transformer, 10 đầu attention, dropout 0,5/0,3; AdamW, tốc độ học $5\!\times\!10^{-4}$; tăng cường dữ liệu: dịch thời gian $\pm5$ mẫu, nhiễu Gauss ($\sigma{=}0{,}05$) & 527\,746 \\ \bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Đáp ứng ERP}
+Hình~\ref{fig:erp} cho thấy đáp ứng ERP phù hợp với hiệu ứng oddball. Trong khoảng 300--600~ms, hiệu điện thế mục tiêu trừ thường gặp tại Pz đạt trung bình $+6{,}37$~\textmu V và dương ở cả 41 người tham gia. Hiệu ứng này cũng xuất hiện tại CPz và POz, yếu hơn tại Cz và đảo dấu tại Fz. Đáp ứng gần bằng không trong khoảng 100--200~ms, sau đó tăng rõ ở vùng trung tâm--đỉnh và đạt mức cao nhất trong khoảng 450--600~ms. Tỷ lệ phát hiện mục tiêu trung bình là $0{,}95\pm0{,}08$; phản hồi nhầm với kích thích thường gặp rất thấp, ở mức $0{,}004\pm0{,}007$.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_erp.pdf}
+\caption{Đáp ứng ERP ở 41 người tham gia. (a--c) Dạng sóng trung bình tại Fz, Cz và Pz. (d) Hiệu điện thế mục tiêu trừ thường gặp trong khoảng 300--600~ms. (e) Phân bố không gian của hiệu điện thế.}\label{fig:erp}
+\end{figure*}
+
+\subsection{Kết quả đánh giá so sánh}
+Bảng~\ref{tab:main} và Hình~\ref{fig:main} tổng hợp hiệu năng của năm bộ giải mã. Trong thiết lập trong từng cá nhân, EEGNet đạt AUC cao nhất là 0,960, gần với LDA ở mức 0,956. Trong thiết lập giữa các cá nhân, EEG-Conformer đạt AUC 0,956, tiếp theo là EEGNet ở mức 0,947; các phương pháp truyền thống đạt từ 0,881 đến 0,915. Kết quả chi tiết theo từng người và các thước đo bổ sung được trình bày trong Hình~S1 và Hình~S2.
+
+\begin{table*}[t]\centering\caption{Hiệu năng phân loại đơn lần thử của năm bộ giải mã trong hai thiết lập. Các giá trị là trung bình $\pm$ độ lệch chuẩn giữa 41 người; KTC 95\% là khoảng tin cậy bootstrap của ROC-AUC. M1--M3 là phương pháp truyền thống; M4--M5 là mô hình học sâu.}\label{tab:main}
+\footnotesize\begin{tabular}{lcccccc}\toprule Mô hình & ROC-AUC & KTC 95\% & Chính xác cân bằng & F1 (mục tiêu) & Độ nhạy & Độ đặc hiệu \\ \midrule
+\multicolumn{7}{l}{\textit{Trong từng cá nhân (N\,=\,41)}} \\
+M1~LDA & 0,956\,$\pm$\,0,062 & [0,936, 0,972] & \textbf{0,900\,$\pm$\,0,077} & \textbf{0,807\,$\pm$\,0,139} & 0,845\,$\pm$\,0,116 & \textbf{0,955\,$\pm$\,0,039} \\
+M2~xDAWN-Riemann & 0,935\,$\pm$\,0,084 & [0,907, 0,958] & 0,862\,$\pm$\,0,093 & 0,752\,$\pm$\,0,165 & 0,776\,$\pm$\,0,146 & 0,949\,$\pm$\,0,041 \\
+M3~Random Forest & 0,935\,$\pm$\,0,057 & [0,917, 0,951] & 0,862\,$\pm$\,0,074 & 0,667\,$\pm$\,0,133 & \textbf{0,856\,$\pm$\,0,086} & 0,867\,$\pm$\,0,079 \\
+M4~EEGNet & \textbf{0,960\,$\pm$\,0,049} & [0,945, 0,974] & 0,898\,$\pm$\,0,074 & 0,798\,$\pm$\,0,129 & 0,844\,$\pm$\,0,121 & 0,953\,$\pm$\,0,032 \\
+M5~EEG-Conformer & 0,935\,$\pm$\,0,077 & [0,909, 0,956] & 0,871\,$\pm$\,0,085 & 0,720\,$\pm$\,0,152 & 0,839\,$\pm$\,0,097 & 0,902\,$\pm$\,0,074 \\
+\midrule
+\multicolumn{7}{l}{\textit{Giữa các cá nhân (N\,=\,41)}} \\
+M1~LDA & 0,915\,$\pm$\,0,069 & [0,893, 0,935] & 0,835\,$\pm$\,0,079 & 0,638\,$\pm$\,0,129 & 0,795\,$\pm$\,0,133 & 0,875\,$\pm$\,0,080 \\
+M2~xDAWN-Riemann & 0,881\,$\pm$\,0,078 & [0,855, 0,903] & 0,790\,$\pm$\,0,086 & 0,556\,$\pm$\,0,116 & 0,730\,$\pm$\,0,197 & 0,850\,$\pm$\,0,084 \\
+M3~Random Forest & 0,899\,$\pm$\,0,074 & [0,876, 0,921] & 0,795\,$\pm$\,0,097 & 0,540\,$\pm$\,0,144 & 0,787\,$\pm$\,0,225 & 0,804\,$\pm$\,0,139 \\
+M4~EEGNet & 0,947\,$\pm$\,0,059 & [0,928, 0,964] & 0,879\,$\pm$\,0,072 & 0,714\,$\pm$\,0,125 & 0,855\,$\pm$\,0,127 & 0,903\,$\pm$\,0,069 \\
+M5~EEG-Conformer & \textbf{0,956\,$\pm$\,0,056} & [0,938, 0,972] & \textbf{0,896\,$\pm$\,0,075} & \textbf{0,746\,$\pm$\,0,124} & \textbf{0,876\,$\pm$\,0,131} & \textbf{0,916\,$\pm$\,0,055} \\
+\bottomrule\end{tabular}\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_main.pdf}
+\caption{Kết quả so sánh năm bộ giải mã trong hai thiết lập đánh giá. (a,b) AUC theo từng người. (c) Đường ROC trung bình trong thiết lập giữa các cá nhân. (d) So sánh ghép cặp giữa mô hình học sâu tốt nhất và LDA.}\label{fig:main}
+\end{figure*}
+
+%=====================================================================
+\section{Kết quả và phân tích}
+\subsection{RQ1: Hiệu năng giải mã đơn lần thử}
+\textbf{Kết quả chính:} hiệu năng tốt nhất đạt AUC 0,956 và độ chính xác cân bằng 0,896 trong thiết lập giữa các cá nhân (Bảng~\ref{tab:main}). EEG-Conformer đạt độ nhạy 0,876, độ đặc hiệu 0,916 và F1 0,746. Trong thiết lập trong từng cá nhân, LDA và EEGNet đạt độ chính xác cân bằng lần lượt là 0,900 và 0,898; LDA có F1 cao nhất, ở mức 0,807. Hiệu năng giữa các cá nhân có biến thiên đáng kể: EEG-Conformer đạt AUC trên 0,9 ở 36/41 người, trong khi giá trị thấp nhất là 0,74. Người có tỷ lệ phát hiện mục tiêu thấp nhất cũng là trường hợp khó nhất đối với cả năm bộ giải mã. Điều này cho thấy khác biệt giữa người tham gia là một nguồn biến thiên đáng kể của bài toán.
+
+\emph{Diễn giải các thước đo.} AUC phản ánh khả năng phân biệt hai lớp độc lập với ngưỡng, trong khi độ chính xác cân bằng và F1 còn phụ thuộc vào điểm vận hành. Vì vậy, các mô hình có AUC tương đương vẫn có thể khác nhau về độ nhạy, độ đặc hiệu và F1. Chẳng hạn, xDAWN có độ đặc hiệu cao nhưng độ nhạy thấp hơn; Random Forest có độ nhạy cao hơn nhưng giảm độ đặc hiệu, làm F1 của lớp mục tiêu giảm trong bối cảnh chỉ 14,2\% lượt thử là mục tiêu. Trong thiết lập giữa các cá nhân, EEG-Conformer vượt LDA cả về độ nhạy lẫn độ đặc hiệu. Trong thiết lập trong từng cá nhân, hai chỉ số này gần như tương đương giữa LDA và EEGNet. Các so sánh thống kê giữa mô hình được thực hiện bằng kiểm định ghép cặp tại Bảng~\ref{tab:pair}; không nên suy luận khác biệt mô hình chỉ từ việc các khoảng tin cậy riêng lẻ có chồng lấp hay không.
+
+\subsection{RQ2: So sánh học sâu với các phương pháp truyền thống}\label{sec:rq2}
+\textbf{Kết quả chính:} lợi thế của học sâu rõ rệt hơn trong thiết lập giữa các cá nhân. Kiểm định Friedman cho thấy có khác biệt tổng thể giữa năm bộ giải mã ở cả hai giao thức. Kết quả so sánh cặp được trình bày trong Bảng~\ref{tab:pair} và Hình~\ref{fig:stats}.
+
+\emph{Thiết lập giữa các cá nhân.} Cả hai mô hình học sâu đều đạt AUC cao hơn từng phương pháp truyền thống trong các so sánh cặp sau hiệu chỉnh Holm. Trung bình nhóm học sâu cao hơn nhóm truyền thống 0,054 AUC; chênh lệch này cùng chiều ở cả 41 người tham gia. Khi so sánh hai mô hình tốt nhất, EEG-Conformer vượt LDA 0,041 AUC và đạt kết quả cao hơn ở 40/41 người. Độ chính xác cân bằng của EEGNet và EEG-Conformer cũng cao hơn LDA lần lượt 4,4 và 6,1 điểm phần trăm (Bảng~\ref{tab:family}).
+
+\emph{Thiết lập trong từng cá nhân.} EEGNet và LDA là hai mô hình dẫn đầu, với chênh lệch AUC 0,004 và không có khác biệt có ý nghĩa thống kê; EEGNet đạt AUC cao hơn ở 22/41 người. EEG-Conformer không vượt hai mô hình này. Khi so sánh trung bình hai mô hình học sâu với trung bình ba phương pháp truyền thống, chênh lệch là 0,006 AUC và chủ yếu đến từ EEGNet. Vì vậy, kết quả không cho thấy một ưu thế nhất quán của học sâu trong thiết lập trong từng cá nhân.
+
+\emph{Khoảng cách tổng quát hóa.} Khi chuyển từ thiết lập trong từng cá nhân sang giữa các cá nhân, AUC của các phương pháp truyền thống giảm 0,036--0,054. Mức giảm tương ứng của EEGNet là 0,013; ngược lại, AUC của EEG-Conformer tăng 0,021 và cao hơn ở 32/41 người tham gia. Thứ hạng mô hình cũng thay đổi giữa hai giao thức. Nhìn chung, lợi thế của học sâu trong nghiên cứu này gắn với khả năng tổng quát hóa giữa các cá nhân hơn là cải thiện hiệu năng trong từng cá nhân.
+
+\begin{table*}[t]\centering\caption{So sánh cặp AUC giữa các bộ giải mã bằng kiểm định Wilcoxon có hiệu chỉnh Holm. Giá trị thể hiện chênh lệch trung bình, kích thước hiệu ứng rank-biserial và mức ý nghĩa thống kê. Kết quả kiểm định Friedman được nêu trong phần văn bản.}\label{tab:pair}
+\footnotesize\begin{tabular}{lcccccc}\toprule & \multicolumn{3}{c}{Trong từng cá nhân} & \multicolumn{3}{c}{Giữa các cá nhân} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Cặp & $\Delta$AUC [KTC 95\%] & $r_{rb}$ & $p_\mathrm{Holm}$ & $\Delta$AUC [KTC 95\%] & $r_{rb}$ & $p_\mathrm{Holm}$ \\ \midrule
+M1\,--\,M2 & +0,021 [+0,012, +0,031] & +0,69 & $<$0,001$^{*}$ & +0,034 [+0,024, +0,046] & +0,87 & $<$0,001$^{*}$ \\
+M1\,--\,M3 & +0,021 [+0,012, +0,030] & +0,75 & $<$0,001$^{*}$ & +0,017 [+0,005, +0,028] & +0,51 & 0,008$^{*}$ \\
+M1\,--\,M4 & -0,004 [-0,012, +0,002] & -0,13 & 0,976 & -0,032 [-0,040, -0,024] & -0,95 & $<$0,001$^{*}$ \\
+M1\,--\,M5 & +0,021 [+0,013, +0,030] & +0,93 & $<$0,001$^{*}$ & -0,041 [-0,052, -0,031] & -0,97 & $<$0,001$^{*}$ \\
+M2\,--\,M3 & -0,000 [-0,014, +0,012] & +0,26 & 0,607 & -0,018 [-0,031, -0,004] & -0,48 & 0,008$^{*}$ \\
+M2\,--\,M4 & -0,025 [-0,039, -0,015] & -0,84 & $<$0,001$^{*}$ & -0,066 [-0,081, -0,053] & -0,99 & $<$0,001$^{*}$ \\
+M2\,--\,M5 & -0,000 [-0,011, +0,011] & +0,03 & 0,976 & -0,075 [-0,092, -0,061] & -0,99 & $<$0,001$^{*}$ \\
+M3\,--\,M4 & -0,025 [-0,033, -0,018] & -0,93 & $<$0,001$^{*}$ & -0,049 [-0,059, -0,039] & -1,00 & $<$0,001$^{*}$ \\
+M3\,--\,M5 & -0,000 [-0,009, +0,010] & -0,22 & 0,693 & -0,058 [-0,069, -0,047] & -1,00 & $<$0,001$^{*}$ \\
+M4\,--\,M5 & +0,025 [+0,015, +0,038] & +0,95 & $<$0,001$^{*}$ & -0,009 [-0,014, -0,005] & -0,67 & $<$0,001$^{*}$ \\
+\bottomrule\end{tabular}\end{table*}
+
+\begin{table*}[t]\centering\caption{So sánh AUC giữa nhóm học sâu và nhóm phương pháp truyền thống. Các giá trị được tính theo từng người tham gia.}\label{tab:family}
+\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{llccc}\toprule Kịch bản & So sánh & $\Delta$AUC [KTC 95\%] & Học sâu tốt hơn & $p$ \\ \midrule
+Trong từng cá nhân & Trung bình nhóm học sâu so với nhóm truyền thống & +0,006 [+0,001, +0,010] & 29/41 & 0,006 \\
+Trong từng cá nhân & EEGNet so với LDA & +0,004 [-0,002, +0,012] & 22/41 & 0,488 \\
+\midrule
+Giữa các cá nhân & Trung bình nhóm học sâu so với nhóm truyền thống & +0,054 [+0,045, +0,063] & 41/41 & $<$0,001 \\
+Giữa các cá nhân & EEG-Conformer so với LDA & +0,041 [+0,031, +0,052] & 40/41 & $<$0,001 \\
+\bottomrule\end{tabular}\end{table*}
+
+\begin{table}[t]\centering\caption{Khoảng cách tổng quát hóa giữa hai thiết lập. $\Delta$ là chênh lệch AUC giữa thiết lập giữa các cá nhân và trong từng cá nhân; $N_{G>T}$ là số người có AUC cao hơn trong thiết lập giữa các cá nhân.}\label{tab:wc}
+\scriptsize\setlength{\tabcolsep}{1.5pt}\begin{tabular}{lccccccc}\toprule Mô hình & Trong & Giữa & $\Delta$ & $p$ & $N_{G>T}$ & Hạng trong & Hạng giữa \\ \midrule
+M1 LDA & 0,956 & 0,915 & -0,041 & $<$0,001 & 4 & 2,02 & 3,39 \\
+M2 xDAWN-Riemann & 0,935 & 0,881 & -0,054 & $<$0,001 & 5 & 3,34 & 4,49 \\
+M3 RF & 0,935 & 0,899 & -0,036 & $<$0,001 & 3 & 4,05 & 3,98 \\
+M4 EEGNet & 0,960 & 0,947 & -0,013 & 0,001 & 10 & 1,83 & 1,78 \\
+M5 EEG-Conf. & 0,935 & 0,956 & +0,021 & $<$0,001 & 32 & 3,76 & 1,37 \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_stats.pdf}
+\caption{So sánh AUC ghép cặp giữa các bộ giải mã và chênh lệch giữa trung bình nhóm học sâu với nhóm truyền thống.}\label{fig:stats}
+\end{figure*}
+
+\subsection{Đối chứng ảnh hưởng của hoạt động nhấn phím}\label{sec:control}
+\textbf{Kết quả chính:} hoạt động nhấn phím không giải thích toàn bộ hiệu năng giải mã. AUC theo thời gian chỉ vượt mức ngẫu nhiên sau khoảng 100~ms và đạt đỉnh 0,84 tại 492~ms, trước thời gian phản ứng trung bình. Giới hạn đầu vào ở 100--400~ms vẫn cho AUC 0,848. Ngoài ra, phân loại giữa kích thích thường gặp và gây nhiễu, vốn không đi kèm phản hồi phím bấm, đạt AUC 0,867. Tuy nhiên, AUC của bài toán thường gặp--mục tiêu vẫn cao hơn AUC của hai phép so sánh đối chứng; bài toán mục tiêu--gây nhiễu cũng cho thấy khả năng phân biệt nhất định. Vì vậy, hoạt động vận động hoặc mức độ liên quan của kích thích với nhiệm vụ vẫn có thể đóng góp một phần vào tín hiệu phân loại.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.92\textwidth]{figures_vi/fig_control.pdf}
+\caption{Các phân tích đối chứng cho LDA trong thiết lập giữa các cá nhân. (a) AUC theo thời điểm sau kích thích. (b) AUC của các phép giới hạn cửa sổ và so sánh lớp không có phản hồi.}\label{fig:control}
+\end{figure*}
+
+\begin{table}[t]\centering\caption{Phân tích đối chứng với LDA trong thiết lập giữa các cá nhân. AUC là giá trị trung bình; KTC 95\% được tính trên 41 người.}\label{tab:control}
+\footnotesize\begin{tabular}{p{0.60\columnwidth}cc}\toprule Phân tích & AUC & KTC 95\% \\ \midrule
+Thường gặp so với mục tiêu, 100--600\,ms (đầy đủ) & 0,915 & [0,894, 0,937] \\
+Thường gặp so với mục tiêu, chỉ 100--400\,ms & 0,848 & [0,816, 0,880] \\
+Thường gặp so với mục tiêu, chỉ 400--600\,ms & 0,872 & [0,848, 0,896] \\
+Thường gặp so với gây nhiễu (không bấm phím) & 0,867 & [0,843, 0,891] \\
+Mục tiêu so với gây nhiễu & 0,704 & [0,671, 0,736] \\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{RQ3: Mức độ phù hợp sinh lý của các đặc trưng được học}
+\textbf{Kết quả chính:} bằng chứng về tính phù hợp sinh lý rõ nhất ở cấp vùng cảm biến và khoảng thời gian.
+
+\emph{Các bộ giải mã truyền thống.} Mẫu kích hoạt của LDA và các bộ lọc xDAWN cho thấy sự tương đồng với địa hình ERP tại vùng trung tâm--đỉnh. Với Random Forest, nhóm đặc trưng P300 và Hjorth có độ quan trọng hoán vị cao nhất; việc loại nhóm P300 làm AUC giữa các cá nhân giảm từ 0,899 xuống 0,854. Kênh Pz và biên độ trung bình trong khoảng 300--500~ms là những đặc trưng nổi bật trong phân tích SHAP (Hình~\ref{fig:lin}, Hình~\ref{fig:rf}).
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_interp_lin.pdf}
+\caption{Phân tích các bộ giải mã tuyến tính bằng mẫu kích hoạt LDA, hiệu ERP và bộ lọc xDAWN.}\label{fig:lin}
+\end{figure*}
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_interp_rf.pdf}
+\caption{Phân tích Random Forest trong thiết lập giữa các cá nhân: độ quan trọng hoán vị, kết quả loại bỏ nhóm đặc trưng và giá trị SHAP.}\label{fig:rf}
+\end{figure*}
+
+\emph{Mạng sâu: Integrated Gradients.} Với cả EEGNet và EEG-Conformer, phân bố attribution theo thời gian tương quan với dạng sóng hiệu ERP và tập trung nhiều hơn trong khoảng 300--600~ms so với phân bố của trọng số ngẫu nhiên. Tuy nhiên, bằng chứng không gian yếu hơn. Bản đồ của EEG-Conformer tương quan với địa hình ERP tốt hơn bản đồ từ trọng số ngẫu nhiên, trong khi kết quả của EEGNet không cho thấy sự khác biệt tương ứng. Do đó, Integrated Gradients cung cấp bằng chứng hỗ trợ về thời điểm, nhưng chưa đủ để xác lập phân bố không gian mà mô hình sử dụng (Bảng~\ref{tab:ig}, Hình~\ref{fig:dl}, Hình~\ref{fig:igtopo}).
+
+\emph{Mạng sâu: phân tích che kênh.} Phép che trên dữ liệu kiểm tra cung cấp bằng chứng trực tiếp hơn về vùng tín hiệu mà mô hình phụ thuộc. Che 15 kênh đỉnh--chẩm làm AUC giảm 0,090 với EEGNet và 0,061 với EEG-Conformer; mức giảm do che kênh trán hoặc kênh ngẫu nhiên nhỏ hơn đáng kể. Hiệu ứng này nhất quán trong cả năm fold. Theo chiều thời gian, mức giảm lớn nhất xuất hiện trong khoảng 450--550~ms, nằm trong cửa sổ P300 (Bảng~\ref{tab:occ}, Hình~\ref{fig:dl}).
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_interp_dl.pdf}
+\caption{Phân tích mô hình học sâu trong thiết lập giữa các cá nhân: che theo thời gian, Integrated Gradients và che nhóm kênh.}\label{fig:dl}
+\end{figure*}
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures_vi/fig_ig_topo.pdf}
+\caption{Bản đồ Integrated Gradients của EEGNet và EEG-Conformer so với địa hình hiệu ERP trong khoảng 300--600~ms.}\label{fig:igtopo}
+\end{figure*}
+
+\begin{table}[t]\centering\caption{Các chỉ số Integrated Gradients của hai mô hình học sâu và kết quả đối chứng với trọng số ngẫu nhiên.}\label{tab:ig}
+\scriptsize\setlength{\tabcolsep}{2.5pt}\begin{tabular}{lcccc}\toprule Mô hình & Khối lượng & $\rho_\mathrm{time}$ & $\rho_\mathrm{space}$ & Đỉnh--chẩm \\ \midrule
+M4~EEGNet (đã huấn luyện) & 0,48 & 0,84 & 0,32 & 0,155 \\
+M4~EEGNet (trọng số ngẫu nhiên) & 0,33 & 0,56 & 0,25 & 0,167 \\
+M5~EEG-Conformer (đã huấn luyện) & 0,46 & 0,90 & 0,32 & 0,169 \\
+M5~EEG-Conformer (trọng số ngẫu nhiên) & 0,41 & 0,73 & 0,07 & 0,141 \\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[t]\centering\caption{Kết quả che kênh trên các fold kiểm tra. So sánh mức giảm AUC khi che nhóm kênh đỉnh--chẩm, trán và ngẫu nhiên.}\label{tab:occ}
+\scriptsize\setlength{\tabcolsep}{2.5pt}\begin{tabular}{lccccc}\toprule Mô hình & AUC gốc & Đỉnh--chẩm & Trán & Ngẫu nhiên & Khoảng $z$ \\ \midrule
+M4~EEGNet & 0,940 & 0,090 $\pm$ 0,037 & 0,023 & 0,013 & 2,9--12,1 \\
+M5~EEG-Conformer & 0,949 & 0,061 $\pm$ 0,027 & 0,014 & 0,006 & 6,7--14,9 \\
+\bottomrule\end{tabular}\end{table}
+
+\emph{Trả lời RQ3.} Các phép che cho thấy cả hai mạng phụ thuộc mạnh vào thông tin từ vùng đỉnh--chẩm trong khoảng 300--600~ms. Kết quả này hội tụ với các phân tích mẫu kích hoạt tuyến tính, xDAWN và đặc trưng của Random Forest. Tuy nhiên, dữ liệu hiện tại chưa cho phép tách riêng đáp ứng P300 khỏi các thành phần liên quan đến tính liên quan nhiệm vụ và hoạt động vận động.
+
+\subsection{Phân tích độ nhạy}\label{sec:robust}
+Loại ba người có phản hồi với kích thích gây nhiễu không làm thay đổi kết luận chính. Chênh lệch AUC trung bình giữa nhóm học sâu và nhóm truyền thống vẫn nhỏ trong thiết lập trong từng cá nhân và duy trì ở mức 0,053 trong thiết lập giữa các cá nhân. Ngoài ra, phân tích độ nhạy với năm chính sách loại thành phần ICA trên hai người cho thấy không có chính sách nào vượt trội nhất quán. Kết quả này cần được diễn giải thận trọng vì phân tích chỉ thực hiện trên hai trường hợp (Bảng~\ref{tab:ica}).
+
+\begin{table}[t]\centering\caption{Phân tích độ nhạy của hai người tham gia đối với các chính sách loại thành phần ICA.}\label{tab:ica}
+\scriptsize\setlength{\tabcolsep}{2.2pt}\begin{tabular}{clcccc}\toprule Người & Chính sách & Đã loại & Lần thử & $t$ (Pz) & AUC \\ \midrule
+01 & A: mọi lớp nhiễu, $p\geq0{,}8$ (đang dùng) & 24 & 575 & 5,07 & 0,839 \\
+01 & B: chỉ mắt, tim, nhiễu lưới điện, nhiễu kênh & 3 & 461 & 4,43 & 0,855 \\
+01 & C: chỉ mắt và tim & 3 & 461 & 4,43 & 0,855 \\
+01 & D: mắt, tim; cơ nếu $p\geq0{,}95$ & 12 & 575 & 5,15 & 0,814 \\
+01 & E: không loại ICA & 0 & 355 & 1,17 & 0,623 \\
+\midrule
+02 & A: mọi lớp nhiễu, $p\geq0{,}8$ (đang dùng) & 39 & 578 & 9,44 & 0,987 \\
+02 & B: chỉ mắt, tim, nhiễu lưới điện, nhiễu kênh & 6 & 573 & 9,03 & 0,980 \\
+02 & C: chỉ mắt và tim & 6 & 573 & 9,03 & 0,980 \\
+02 & D: mắt, tim; cơ nếu $p\geq0{,}95$ & 23 & 574 & 9,18 & 0,973 \\
+02 & E: không loại ICA & 0 & 386 & 8,80 & 0,981 \\
+\bottomrule\end{tabular}\end{table}
+
+%=====================================================================
+\section{Thảo luận}
+\subsection{Tổng hợp các phát hiện}
+Ba phát hiện chính được ghi nhận. Thứ nhất, hiệu năng giải mã đơn lần thử đạt AUC xấp xỉ 0,96 và độ chính xác cân bằng gần 0,90 trong cả hai thiết lập. Thứ hai, lợi thế của học sâu phụ thuộc vào giao thức đánh giá: EEGNet tương đương LDA trong từng cá nhân, trong khi cả hai mô hình học sâu đều vượt các phương pháp truyền thống giữa các cá nhân. Chênh lệch giữa EEG-Conformer và LDA trong thiết lập này là 0,041 AUC. Thứ ba, phép che kênh cho thấy các mạng phụ thuộc vào hoạt động vùng đỉnh--chẩm trong cửa sổ thời gian phù hợp với P300. Bằng chứng từ phép can thiệp này trực tiếp hơn so với việc diễn giải riêng lẻ các bản đồ attribution.
+
+\subsection{Khả năng tổng quát hóa giữa các cá nhân}
+Khoảng cách tổng quát hóa nhỏ hơn ở EEGNet và đảo chiều ở EEG-Conformer so với các phương pháp truyền thống (Bảng~\ref{tab:wc}). Một giả thuyết là các mạng sâu học được những bộ lọc không gian--thời gian có thể dùng chung giữa các cá nhân. Ngoài ra, tích chập thời gian có thể giảm độ nhạy với biến thiên độ trễ so với các cửa sổ thời gian cố định. Những giả thuyết này cần được kiểm chứng bằng phân tích đường cong học và độ biến thiên độ trễ.
+
+\subsection{Khả năng giải thích}
+Phép che trên dữ liệu kiểm tra cho thấy cả hai mạng phụ thuộc vào các kênh đỉnh--chẩm và khoảng 300--600~ms. Những vùng và thời điểm này cũng xuất hiện trong mẫu kích hoạt LDA, bộ lọc xDAWN và các đặc trưng quan trọng của Random Forest. Sự hội tụ giữa các phương pháp củng cố nhận định rằng mô hình sử dụng thành phần điện thế dương muộn liên quan đến kích thích mục tiêu. Ngược lại, Integrated Gradients chỉ cung cấp bằng chứng tương đối nhất quán về mặt thời gian; kết quả không gian còn hạn chế, đặc biệt với EEGNet. Vì vậy, phép che được xem là bằng chứng chính về mức độ phụ thuộc của mô hình, còn attribution là bằng chứng bổ trợ. Cần lưu ý rằng dữ liệu không phân tách được thành phần P3b, P3a và hoạt động vận động đi kèm kích thích mục tiêu.
+
+\subsection{Ý nghĩa với giao diện não--máy}
+Nhu cầu hiệu chỉnh bộ giải mã cho từng người dùng là một hạn chế trong triển khai BCI. Kết quả giữa các cá nhân cho thấy các mô hình học sâu có tiềm năng làm giảm sự phụ thuộc vào dữ liệu hiệu chỉnh riêng. Tuy nhiên, nghiên cứu này chưa đánh giá trực tiếp mức giảm hiệu chỉnh hoặc khả năng thích nghi bằng một số ít lượt thử có nhãn. Vì vậy, ý nghĩa ứng dụng này cần được kiểm chứng trong các thí nghiệm tiếp theo.
+
+\subsection{Hạn chế của nghiên cứu}\label{sec:scope}
+Kết quả cần được xem xét trong phạm vi một số giới hạn. Thứ nhất, lượt mục tiêu luôn đi kèm phản hồi phím bấm; các đối chứng cho thấy vận động không giải thích toàn bộ kết quả nhưng chưa loại trừ được ảnh hưởng của nó. Thứ hai, chính sách ICA loại một tỷ lệ đáng kể thành phần được gán nhãn cơ; phân tích độ nhạy chỉ thực hiện trên hai người nên chưa đủ để xác định chính sách tối ưu. Một số lựa chọn tiền xử lý cũng được xác định trong các lần chạy sơ bộ có bao gồm người thuộc mẫu cuối cùng. Thứ ba, số lần khởi tạo không đồng đều giữa EEGNet và EEG-Conformer, đồng thời siêu tham số không được tinh chỉnh riêng cho từng mô hình. Thứ tư, phép che không đi kèm huấn luyện lại và các bản đồ Integrated Gradients chưa cung cấp bằng chứng không gian nhất quán. Cuối cùng, nghiên cứu chỉ sử dụng một bộ dữ liệu, một tác vụ và người trưởng thành khỏe mạnh; khả năng khái quát sang bệnh nhân hoặc hệ thống ghi EEG khác chưa được xác lập. Các phân tích thống kê cũng giả định những người tham gia độc lập.
+
+\subsection{Hướng phát triển}
+Các nghiên cứu tiếp theo nên khảo sát ảnh hưởng của quy mô tập huấn luyện, đánh giá hiệu quả hiệu chỉnh và thích nghi trên người dùng mới, kiểm định attribution bằng các phép loại bỏ đặc trưng có huấn luyện lại, đồng thời phân tách đóng góp của P3a, P3b và hoạt động vận động thông qua lớp gây nhiễu và các epoch căn chỉnh theo thời điểm phản hồi.
+
+\section{Kết luận}
+Nghiên cứu so sánh năm bộ giải mã P300 trên EEG của 41 người tham gia trong hai thiết lập đánh giá. Kết quả cho thấy hiệu năng đơn lần thử đạt AUC xấp xỉ 0,96 và độ chính xác cân bằng gần 0,90. Lợi thế của học sâu thể hiện rõ trong thiết lập giữa các cá nhân, trong khi EEGNet và LDA cho kết quả gần tương đương trong từng cá nhân. Phân tích che kênh xác nhận mức phụ thuộc lớn của hai mạng sâu vào hoạt động vùng đỉnh--chẩm trong khoảng 300--600~ms; Integrated Gradients hỗ trợ kết luận về thời điểm nhưng chưa cung cấp bằng chứng không gian nhất quán. Các kết luận này được giới hạn trong bộ dữ liệu, tác vụ và quy trình tiền xử lý đã khảo sát.
+
+\section*{Đóng góp của các thành viên}
+\noindent\textit{Điền tên thành viên và phân bổ tổng tỷ lệ đóng góp bằng 100\%.}
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{p{1.5cm}p{4.0cm}c}\toprule Thành viên & Phần việc chính & Tỉ lệ (\%) \\ \midrule
+{[Tên 1]} & M1 LDA; phân tích ERP; mẫu kích hoạt & [\ ] \\
+{[Tên 2]} & M2 xDAWN--Riemann; mẫu không gian & [\ ] \\
+{[Tên 3]} & M3 Random Forest; SHAP; phân tích loại bỏ & [\ ] \\
+{[Tên 4]} & M4 EEGNet; IG; thí nghiệm che & [\ ] \\
+{[Tên 5]} & M5 EEG-Conformer; thống kê & [\ ] \\ \midrule
+Cả nhóm & Tiền xử lý, giao thức, báo cáo & \\ \midrule \textbf{Tổng} & & \textbf{100} \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Dữ liệu và mã nguồn}
+Dữ liệu được cung cấp công khai trên OpenNeuro với mã ds004621 và DOI 10.18112/openneuro.ds004621.v1.0.4; bản ghi tương ứng cũng được lưu tại GigaDB với mã 100990. Mã phân tích, các phân hoạch dữ liệu và tệp kết quả được cung cấp kèm báo cáo.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\appendices
+\section{Nhóm kênh và hình bổ sung}
+\begin{table}[h]\centering\footnotesize
+\caption{Các nhóm kênh dùng trong thí nghiệm che (mỗi nhóm 15 kênh).}\label{tab:groups}
+\begin{tabular}{lp{5.9cm}}\toprule Nhóm & Kênh \\ \midrule
+Đỉnh--chẩm & Pz, P3, P4, CPz, CP1, CP2, POz, PO3, PO4, P1, P2, CPP1h, CPP2h, PPO1h, PPO2h \\
+Trán & Fz, F3, F4, F1, F2, AFz, AF3, AF4, FFC1h, FFC2h, AFF1h, AFF2h, F5, F6, FCz \\ \bottomrule
+\end{tabular}
+\end{table}
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.8\textwidth]{figures_vi/fig_subject_heatmap.pdf}
+\caption{AUC của năm bộ giải mã theo từng người tham gia, được sắp theo AUC trung bình trong thiết lập trong từng cá nhân.}\label{fig:heat}
+\end{figure*}
+\begin{figure*}[!b]\centering
+\includegraphics[width=0.96\textwidth]{figures_vi/fig_metrics.pdf}
+\caption{Các thước đo phụ trong hai thiết lập đánh giá. Đường đặc biểu thị kết quả trong từng cá nhân; đường rỗng biểu thị kết quả giữa các cá nhân.}\label{fig:metrics}
+\end{figure*}
+\end{document}

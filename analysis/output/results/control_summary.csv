@@ -1,0 +1,6 @@
+analysis,auc_mean,auc_sd,n_subjects
+"standard vs target, 100-600 ms (M1 day du)",0.9154450609131919,0.06909144799100891,41
+"standard vs target, 100-400 ms (truoc phan lon lan bam phim)",0.8479221758394474,0.10035449640284487,41
+"standard vs target, 400-600 ms (chi doan sau)",0.8721018165136779,0.07668230125711475,41
+"standard vs distractor (khong bam phim), 100-600 ms",0.8673440265625236,0.07612475170213391,41
+"target vs distractor, 100-600 ms",0.7036103807881354,0.10339402520311362,41

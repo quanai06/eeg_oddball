@@ -1,0 +1,83 @@
+# ============================================================
+# EEG Oddball Project — .gitignore
+# ============================================================
+
+# ------ Raw EEG data (29 GB) --------------------------------
+# Download via: python -m common.download_data
+data/
+
+# ------ Python virtual environment (1.3 GB) -----------------
+.venv/
+
+# ------ Python bytecode ------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+
+# ------ Trained model checkpoints (can be regenerated) -----
+models/*/output/checkpoints/
+models/*/output/predictions/
+models/*/output/logs/
+# Keep: models/*/output/figures/ (interpretability plots)
+
+# ------ Large binary outputs (can be regenerated) ----------
+# Preprocessed epochs (.fif, .npy) — regenerate with preprocess.py
+*.fif
+*.npy
+*.npz
+
+# ------ Compiled LaTeX intermediates -----------------------
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# ------ Compiled PDFs (keep only final paper PDFs) ---------
+# Regenerate with: cd paper && tectonic main_english_academic.tex
+report/main.pdf
+slides/deck/main.pdf
+slides/EEG_oddball_slides_EN.pdf
+paper/EEG_oddball_paper_EN.pdf
+paper/EEG_oddball_paper_VI.pdf
+paper/main.pdf
+paper/main_vi.pdf
+paper/main_en.pdf
+paper/main_academic_revised.pdf
+
+# KEEP: paper/main_english_academic.pdf  (final submission)
+
+# ------ Logs (can be noisy / large) -----------------------
+logs/
+
+# ------ macOS system files ---------------------------------
+.DS_Store
+**/.DS_Store
+.AppleDouble
+.LSOverride
+
+# ------ VS Code (keep settings.json for tectonic config) --
+.vscode/*
+!.vscode/settings.json
+
+# ------ Jupyter / IPython ----------------------------------
+.ipynb_checkpoints/
+*.ipynb
+
+# ------ slides/template is a git submodule clone ----------
+# (has its own .git — not tracked by parent)
+slides/template/
+
+# ------ slides source PDFs (reference papers) -------------
+slides/src/
+
+# ------ Misc -----------------------------------------------
+*.egg-info/
+dist/
+build/
+.env

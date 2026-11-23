@@ -1,0 +1,11 @@
+\begin{table}[ht]\centering\scriptsize
+\caption{RQ3, bản đồ đóng góp Integrated Gradients của hai mô hình học sâu so với sóng hiệu ERP (gộp các fold xuyên người). Khối lượng: tỉ lệ đóng góp rơi vào 300--600 ms (nếu đóng góp trải đều theo thời gian thì tỉ lệ này là 0,30). Tương quan Spearman giữa đường cong thời gian và địa hình đóng góp với ERP. Vùng đỉnh/chẩm: tỉ lệ đóng góp ở nhóm 15 kênh đỉnh/chẩm (ngẫu nhiên: 0,12). Dòng ``ngẫu nhiên'' là cùng phương pháp trên mô hình khởi tạo lại trọng số, dùng để kiểm tra bản đồ có phản ánh điều mô hình học được hay chỉ phản ánh dữ liệu.}
+\label{tab:explain_maps}
+\begin{tabular}{lcccc}\toprule
+Mô hình & Khối lượng 300--600 ms & $\rho$ thời gian & $\rho$ không gian & Vùng đỉnh/chẩm \\ \midrule
+M4 EEGNet (đã huấn luyện) & 0,48 & 0,84 & 0,32 & 0,15 \\
+M4 EEGNet (ngẫu nhiên (đối chứng)) & 0,33 & 0,56 & 0,25 & 0,17 \\
+M5 EEG-Conformer (đã huấn luyện) & 0,46 & 0,90 & 0,32 & 0,17 \\
+M5 EEG-Conformer (ngẫu nhiên (đối chứng)) & 0,41 & 0,73 & 0,07 & 0,14 \\
+\bottomrule\end{tabular}
+\end{table}

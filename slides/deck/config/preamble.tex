@@ -1,0 +1,55 @@
+% Preamble adapted from deepmancer/latex-presentation-template (MIT). biblatex removed: sources are cited on each slide.
+\useoutertheme{infolines}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\usepackage{eso-pic}
+\usepackage{array,booktabs,colortbl,makecell,tabularx}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\definecolor{myBlue}{RGB}{0,33,71}
+\usecolortheme[named=myBlue]{structure}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamercolor{itemize item}{fg=myBlue}
+\setbeamercolor{itemize subitem}{fg=myBlue}
+
+% model colours (same palette as the paper's figures)
+\definecolor{cM1}{HTML}{2A78D6}
+\definecolor{cM2}{HTML}{EB6834}
+\definecolor{cM3}{HTML}{1BAF7A}
+\definecolor{cM4}{HTML}{E09A00}
+\definecolor{cM5}{HTML}{C4447A}
+\definecolor{softGray}{HTML}{F3F4F6}
+
+\newlength{\textmargin}\setlength{\textmargin}{10mm}
+\setbeamersize{text margin left=\textmargin, text margin right=\textmargin}
+\newlength{\titlehmargin}\setlength{\titlehmargin}{5mm}
+\newlength{\titlevmargin}\setlength{\titlevmargin}{1mm}
+\newlength{\fullpagewidth}\setlength{\fullpagewidth}{\dimexpr\textwidth + 2\textmargin\relax}
+
+\hypersetup{bookmarks=true,colorlinks=true,linkcolor=myBlue,citecolor=myBlue,filecolor=myBlue,urlcolor=myBlue,pdfborder={0 0 0}}
+\captionsetup[figure]{labelformat=empty,font={footnotesize},skip=3pt}
+
+% ---- helper macros ----
+% KPI card: \kpi{colour}{big value}{caption}
+\newcommand{\kpi}[3]{\begin{tikzpicture}\node[rounded corners=3pt, fill=#1!10, draw=#1, line width=0.7pt, minimum width=2.3cm, minimum height=1.0cm, align=center, inner sep=2pt]{\textcolor{#1!80!black}{\Large\bfseries #2}\\[-2pt]{\scriptsize\color{black!70} #3}};\end{tikzpicture}}
+% model tag: \modeltag{colour}{M1}
+\newcommand{\modeltag}[2]{\tikz[baseline=(t.base)]\node[rounded corners=2pt, fill=#1, text=white, inner xsep=4pt, inner ysep=1.5pt] (t) {\bfseries #2};}
+% figure source line
+\newcommand{\src}[1]{{\raggedright\tiny\color{black!60}Source: #1\par}}
+
+% slide-specific helper macros
+\newcommand{\rqbox}[3]{\node[anchor=west, rounded corners=3pt, draw=myBlue, fill=myBlue!7, line width=0.6pt, minimum width=4.4cm, minimum height=1.15cm, text width=4.0cm, inner sep=4pt] at (#1,0) {\textbf{\textcolor{myBlue}{#2}}\\[-1pt]{\footnotesize #3}};}
+\newcommand{\msg}[3]{\node[circle, fill=myBlue, text=white, minimum size=0.62cm, inner sep=0pt] at (0,#1) {\bfseries #2};
+                    \node[anchor=west, text width=6.2cm, align=left] at (0.55,#1) {#3};}
+
+% takeaway banner: \takeaway{colour}{text}
+\newcommand{\takeaway}[2]{\begin{tikzpicture}\node[anchor=west, rounded corners=2pt, fill=#1!9, draw=#1, line width=0.5pt, text width=\dimexpr\textwidth-0.35cm\relax, inner sep=4pt, font=\footnotesize]{\textbf{\textcolor{#1!75!black}{Takeaway.}} #2};\end{tikzpicture}}
+% max-height figure
+\newcommand{\figh}[2]{\includegraphics[height=#1,width=\linewidth,keepaspectratio]{#2}}

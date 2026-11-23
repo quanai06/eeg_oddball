@@ -1,0 +1,10 @@
+\section{Giới thiệu}
+Điện não đồ (EEG) ghi lại hoạt động điện của não qua các điện cực đặt trên da đầu. Khi một người tham gia gặp kích thích hiếm và có ý nghĩa với nhiệm vụ, đáp ứng điện thế liên quan sự kiện (event-related potential, ERP) xuất hiện một thành phần dương chậm ở vùng đỉnh trong khoảng $300$--$600$~ms sau kích thích, gọi là sóng P300~\cite{polich2007}. Biên độ của P300 chỉ cỡ vài microvolt, trong khi nhiễu nền của EEG lớn hơn nhiều. Vì vậy ERP thường được khảo sát bằng cách lấy trung bình hàng trăm lần thử. Bài toán khó hơn, và là chủ đề của báo cáo này, là \emph{phân loại đơn lần thử} (single-trial): quyết định một kích thích là hiếm hay thường gặp chỉ từ một đoạn EEG duy nhất.
+
+Báo cáo sử dụng tác vụ oddball của bộ dữ liệu Nencki-Symfonia~\cite{dzianok2022}, trong đó người tham gia nhìn ba loại kích thích (thường gặp, mục tiêu, gây nhiễu) và chỉ bấm phím khi gặp mục tiêu. Chúng tôi xét bài toán hai lớp \emph{standard} (thường gặp) và \emph{target} (mục tiêu), và trả lời ba câu hỏi nghiên cứu của đề bài:
+\begin{description}
+  \item[RQ1] Kết quả phân loại đơn lần thử tốt nhất giữa kích thích thường gặp và mục tiêu là bao nhiêu?
+  \item[RQ2] Học sâu có phân loại đơn lần thử tốt hơn các kỹ thuật học máy truyền thống không?
+  \item[RQ3] Các đặc trưng mà mô hình học sâu tìm ra có giải thích được không?
+\end{description}
+Để trả lời, chúng tôi xây dựng một quy trình tiền xử lý chung, một giao thức đánh giá chung, và so sánh năm mô hình đại diện cho năm họ phương pháp: ba mô hình học máy truyền thống (LDA có co rút, xDAWN kết hợp hình học Riemann, Random Forest trên đặc trưng thủ công) và hai mô hình học sâu (EEGNet, EEG-Conformer).

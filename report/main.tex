@@ -1,0 +1,30 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Menlo}[Scale=0.85]
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref,float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\graphicspath{{./}}
+\title{Phân loại đơn lần thử kích thích thường gặp và mục tiêu\\trong tác vụ oddball bằng học máy truyền thống và học sâu}
+\author{Nhóm [điền tên nhóm]\\ Môn học: Neuroimaging, Mini project}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Chúng tôi phân loại từng lần thử EEG thành kích thích thường gặp (standard) hoặc mục tiêu (target) trong tác vụ oddball của bộ dữ liệu Nencki-Symfonia ($41$ người, $21\,990$ lần thử, $126$ kênh), bằng năm mô hình đại diện cho năm họ phương pháp: LDA co rút, xDAWN kết hợp hình học Riemann, Random Forest trên đặc trưng thủ công, EEGNet và EEG-Conformer. Các mô hình được đánh giá bằng ROC-AUC, balanced accuracy, F1 của target, sensitivity và specificity trong hai kịch bản: trong từng người và xuyên người (kiểm tra trên người chưa từng thấy). Kết quả tốt nhất đạt AUC khoảng $0{,}96$ ở cả hai kịch bản (EEGNet $0{,}960$ trong từng người; EEG-Conformer $0{,}956$ xuyên người) và balanced accuracy khoảng $0{,}90$. Học sâu vượt rõ rệt học máy truyền thống ở kịch bản xuyên người (hơn $0{,}04$--$0{,}05$ AUC, thắng ở $40$--$41$ trên $41$ người) nhưng chỉ ngang ở kịch bản trong từng người. Thí nghiệm che dữ liệu cho thấy cả hai mạng học sâu dựa vào vùng đỉnh/chẩm trong khoảng $300$--$600$~ms, phù hợp với sóng P300, ở cả $5$ trên $5$ fold. Bản đồ Integrated Gradients theo thời gian nhất quán với kết luận này nhưng theo không gian thì kém tin cậy. Chúng tôi cũng thảo luận ảnh hưởng của phản ứng bấm phím và các hạn chế của phân tích.
+\end{abstract}
+
+\input{sec_intro}
+\input{sec_data}
+\input{sec_methods}
+\input{sec_results}
+\input{sec_discussion}
+\input{contributions_template}
+\section*{Mã nguồn và khả năng tái lập}
+Toàn bộ mã nguồn, cấu hình và kết quả nằm trong thư mục \texttt{eeg\_oddball/} (xem \texttt{README.md}). Mọi hình và bảng trong báo cáo được sinh tự động từ kết quả bằng \texttt{report/build\_tables.py}.
+\input{refs}
+\end{document}
