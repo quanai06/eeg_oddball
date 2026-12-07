@@ -44,13 +44,18 @@ def _predict(model, X, device, batch=512):
 
 
 def train_dl(build_model, fit_input, Xtr, ytr, gtr, Xte, seed, setting, augment=None, lr=1e-3, weight_decay=1e-2,
-             batch_size=64, max_epochs=100, patience=15, device=None, return_model=False, verbose=False):
+             batch_size=64, max_epochs=100, patience=15, device=None, return_model=False, verbose=False,
+             *, validation=None):
     set_seed(seed)
     device = get_device(device)
-    tr, va = train_val_split(ytr, gtr, setting, seed=seed)
-    transform = fit_input(Xtr[tr])
-    Xa, Xv, Xt = transform(Xtr[tr]), transform(Xtr[va]), transform(Xte)
-    ya, yv = ytr[tr], ytr[va]
+    if validation is None:
+        tr, va = train_val_split(ytr, gtr, setting, seed=seed)
+        Xfit, ya, Xval, yv = Xtr[tr], ytr[tr], Xtr[va], ytr[va]
+    else:
+        Xfit, ya = Xtr, ytr
+        Xval, yv = validation
+    transform = fit_input(Xfit)
+    Xa, Xv, Xt = transform(Xfit), transform(Xval), transform(Xte)
 
     model = build_model(Xa.shape[1], Xa.shape[2]).to(device)
     counts = np.bincount(ya, minlength=2).astype(float)
@@ -64,8 +69,12 @@ def train_dl(build_model, fit_input, Xtr, ytr, gtr, Xte, seed, setting, augment=
     for epoch in range(max_epochs):
         model.train()
         perm = rng.permutation(len(Xa))
-        for i in range(0, len(perm), batch_size):
-            b = perm[i:i + batch_size]
+        batches = np.split(perm, np.arange(batch_size, len(perm), batch_size))
+        if validation is not None and len(batches[-1]) == 1 and len(batches) > 1:
+            # BatchNorm requires two examples. Keep every explicitly budgeted trial.
+            batches[-1] = np.concatenate([batches[-2][-1:], batches[-1]])
+            batches[-2] = batches[-2][:-1]
+        for b in batches:
             if len(b) < 2:
                 continue
             xb = Xa[b]
@@ -82,6 +91,7 @@ def train_dl(build_model, fit_input, Xtr, ytr, gtr, Xte, seed, setting, augment=
             v = criterion(model(Xv_t), yv_t).item()
         if v < best - 1e-4:
             best, bad = v, 0
+            best_epoch = epoch + 1
             best_state = copy.deepcopy({k: t.detach().cpu() for k, t in model.state_dict().items()})
         else:
             bad += 1
@@ -90,6 +100,9 @@ def train_dl(build_model, fit_input, Xtr, ytr, gtr, Xte, seed, setting, augment=
         if verbose:
             logging.info("epoch %d val_loss %.4f best %.4f", epoch, v, best)
     model.load_state_dict(best_state)
+    if validation is not None:
+        logging.info("DL train=%d validation=%d epochs=%d best_epoch=%d best_val_loss=%.6f last_val_loss=%.6f",
+                     len(ya), len(yv), epoch + 1, best_epoch, best, v)
     score = _predict(model, Xt, device)
     if return_model:
         return score, model.cpu(), transform

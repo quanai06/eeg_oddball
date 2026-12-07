@@ -1,0 +1,4 @@
+/output/smoke/*
+!/output/smoke/.gitkeep
+/output/full/*
+!/output/full/.gitkeep

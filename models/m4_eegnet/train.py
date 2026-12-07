@@ -12,9 +12,10 @@ OUT = Path(__file__).parent / "output"
 DEVICE = {"name": None}
 
 
-def fit_predict(Xtr, ytr, gtr, Xte, seed, setting):
+def fit_predict(Xtr, ytr, gtr, Xte, seed, setting, *, validation=None, device=None):
     return train_dl(build_model, fit_input, Xtr, ytr, gtr, Xte, seed, setting, lr=1e-3, weight_decay=1e-2,
-                    batch_size=64, max_epochs=100, patience=15, device=DEVICE["name"])
+                    batch_size=64, max_epochs=100, patience=15,
+                    device=device or DEVICE["name"], validation=validation)
 
 
 if __name__ == "__main__":
