@@ -8,8 +8,9 @@
 % ------------------------------------------------------------------
 \newcommand{\paperTitle}{Does Deep Learning Decode the P300 Better?}
 \newcommand{\paperSubtitle}{Single-trial oddball classification within and across 41 people}
-\newcommand{\paperAuthors}{Le Hoang Quan\\ Nguyen Dinh Phu\\ Nguyen Doan Nhat Minh\\ Nguyen Quang Sang\\ Pham Ba Nam}
-\newcommand{\paperConference}{Neuroimaging course, mini project}
+\newcommand{\paperConference}{Computational Neuroscience and Applications \quad---\quad \textbf{Group: 5}}
+\newcommand{\paperAuthors}{Le Hoang Quan, Nguyen Dinh Phu, Nguyen Ba Nam, Nguyen Quang Sang, Nguyen Doan Nhat Minh}
+\newcommand{\paperSupervisors}{Supervisors: Prof.\ Dr.\ Nguyen Linh Trung, Prof.\ Dr.\ Guy Nagels}
 \newcommand{\presentor}{P300 single-trial decoding}
 \newcommand{\presentationDate}{November 2026}
 
@@ -18,14 +19,15 @@
     \begin{picture}(0,0)
         \put(-\textmargin, \dimexpr -\paperheight*6/10 \relax){%
             \includegraphics[width=\paperwidth]{assets/presentation-theme/title-slide-background.png}}
-        \put(-\textmargin + 7mm, -78pt){%
-            \begin{minipage}[b][5cm][t]{0.84\textwidth}
+        \put(-\textmargin + 7mm, -82pt){%
+            \begin{minipage}[b][5.4cm][t]{0.88\textwidth}
                 \raggedright\color{white}
-                {\usebeamerfont{title}\Large\bfseries\paperTitle}\\[0.2cm]
-                {\usebeamerfont{subtitle}\large\paperSubtitle}\\[0.5cm]
-                {\usebeamerfont{institute}\paperConference}\\[0.6cm]
-                {\usebeamerfont{subtitle}\small\bfseries\MakeUppercase{\paperAuthors}}\\[0.3cm]
-                {\usebeamerfont{date}\small\presentationDate}
+                {\usebeamerfont{title}\Large\bfseries\paperTitle}\\[0.15cm]
+                {\usebeamerfont{subtitle}\large\paperSubtitle}\\[0.35cm]
+                {\usebeamerfont{institute}\small\paperConference}\\[0.35cm]
+                {\usebeamerfont{subtitle}\footnotesize\textbf{Authors:}\ \paperAuthors}\\[0.15cm]
+                {\usebeamerfont{institute}\footnotesize\paperSupervisors}\\[0.25cm]
+                {\usebeamerfont{date}\scriptsize\presentationDate}
             \end{minipage}
         }
     \end{picture}
@@ -288,16 +290,152 @@
 \end{frame}
 
 % ------------------------------------------------------------------
-% 10. Results (single slide)
+% 10. RQ1: Results across all models
 % ------------------------------------------------------------------
-\begin{frame}[t]{Results: all five decoders, both protocols}
+\begin{frame}[t]{\modeltag{myBlue}{RQ1}\; Single-Trial Decoding Performance \textcolor{black!50}{\normalfont\small --- five decoders, two protocols}}
     \centering
     \scriptsize
-    \renewcommand{\arraystretch}{1.25}
+    \renewcommand{\arraystretch}{1.15}
     \setlength{\tabcolsep}{3.6pt}
-    \input{results_table.tex}\\[4pt]
-    \figh{3.2cm}{assets/figures/auc_models.pdf}\\[1pt]
-    {\tiny\color{black!60}Mean over 41 people; bold = highest in column (not necessarily significant). Figure: ROC-AUC with 95\% CI over people. EEGNet 1 seed, EEG-Conformer 3 seeds.}
+    \input{results_table.tex}\\[2pt]
+    \figh{2.4cm}{assets/figures/auc_models.pdf}\\[1pt]
+    {\tiny\color{black!60}Mean over 41 people; bold = highest in column. Figure: ROC-AUC with 95\% CI over people. EEGNet 1 seed, EEG-Conformer 3 seeds.\par}
+    \vfill
+    \takeaway{myBlue}{Single-trial decoding reaches ROC-AUC $\approx 0.96$ and balanced accuracy $\approx 0.90$. EEGNet leads within subjects ($0.960$), while EEG-Conformer leads across subjects ($0.956$).}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 11. RQ2: Deep Learning vs. Classical Decoders
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{myBlue}{RQ2}\; Deep Learning vs.\ Classical Decoders \textcolor{black!50}{\normalfont\small --- cross-subject advantage}}
+    \begin{columns}[T]
+        \begin{column}{0.40\textwidth}
+            \centering
+            \figh{3.1cm}{assets/figures/deep_vs_classical.pdf}\\[1pt]
+            {\raggedright\tiny\color{black!60}Paired AUC difference ($\Delta\mathrm{AUC} = \text{deep} - \text{classical}$). Solid bar: mean difference. Wilcoxon test.\par}
+        \end{column}
+        \begin{column}{0.60\textwidth}
+            \begin{itemize}\setlength\itemsep{1pt}\footnotesize
+                \item \textbf{Within-subject: Near parity with classical baselines}
+                \begin{itemize}\setlength\itemsep{0.5pt}\scriptsize
+                    \item Group mean difference: $+0.006$ ($p = 0.006$).
+                    \item Planned pair EEGNet vs.\ LDA: $+0.004$ ($p = 0.488$, 22/41).
+                \end{itemize}
+                \item \textbf{Cross-subject: Decisive deep-learning advantage}
+                \begin{itemize}\setlength\itemsep{0.5pt}\scriptsize
+                    \item Group mean difference: \textbf{+0.054 AUC} ($p < 0.001$).
+                    \item \textbf{41 / 41 participants} favor deep learning ($p < 0.001$).
+                    \item EEG-Conformer exceeds LDA by \textbf{+0.041 AUC} (favored in 40/41).
+                \end{itemize}
+                \item \textbf{Training scale:} $\sim$17,500 trials (cross) vs.\ $\sim$440 trials (within).
+            \end{itemize}
+            \vspace{2pt}
+            \kpi{cM5}{41 / 41}{favor DL (cross)}\hspace{2mm}\kpi{myBlue}{+0.054}{mean $\Delta$AUC}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{cM5}{Deep models show parity within subjects, but decisively dominate cross-subject generalization (41/41 people), learning robust representations from pooled multi-subject cohorts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 12. RQ3: Model Interpretability & Physiological Plausibility
+% ------------------------------------------------------------------
+\begin{frame}[t]{\modeltag{myBlue}{RQ3}\; What Do Deep Models Use? \textcolor{black!50}{\normalfont\small --- input-perturbation evidence}}
+    \begin{columns}[T]
+        \begin{column}{0.49\textwidth}
+            \centering
+            \figh{3.3cm}{assets/figures/occlusion_groups.pdf}\\[1pt]
+            {\raggedright\tiny\color{black!60}(a) Channel masking: 15 channels zeroed across all 5 test folds.\par}
+            \begin{itemize}\setlength\itemsep{1pt}\footnotesize
+                \item Strongest dependence on \textbf{parieto-occipital} channels (AUC drop 0.090 EEGNet, 0.061 Conformer).
+                \item Minimal drop from frontal (0.023 / 0.014) or random sets (0.013 / 0.006; $z = 2.9\text{--}14.9$).
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \centering
+            \figh{3.3cm}{assets/figures/occlusion_time.pdf}\\[1pt]
+            {\raggedright\tiny\color{black!60}(b) Temporal masking: 100-ms sliding window zeroed across channels.\par}
+            \begin{itemize}\setlength\itemsep{1pt}\footnotesize
+                \item Separately, peak performance drop is concentrated in the \textbf{300--600~ms} post-stimulus interval.
+                \item Maximum sensitivity at 450--550~ms tightly aligns with the ERP difference waveform peak.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{myBlue}{Input perturbations provide model-agnostic evidence: deep networks critically rely on parieto-occipital sensors between 300 and 600~ms, directly matching classical P300 neurophysiology.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 13. Controls & Limitations
+% ------------------------------------------------------------------
+\begin{frame}[t]{Button-Press Controls \& Study Limitations}
+    \centering
+    \includegraphics[width=0.62\linewidth]{assets/figures/fig_control.pdf}\\[1pt]
+    {\raggedright\tiny\color{black!60}(a) Time-resolved decoding (LDA) vs.\ reaction time ($534\pm67$~ms); (b) Restricted intervals and stimulus contrasts under cross-subject evaluation.\par}
+    \vspace{1pt}
+    \begin{columns}[T]
+        \begin{column}{0.50\textwidth}
+            \begin{block}{Button-press controls (LDA)}
+                \scriptsize
+                \begin{itemize}\setlength\itemsep{0.5pt}
+                    \item Decoding AUC rises after $\sim$100~ms and peaks at 492~ms (prior to mean RT of 534~ms).
+                    \item Early window (100--400~ms) still achieves \textbf{AUC 0.848} [0.816, 0.880].
+                    \item Overt button execution is not the sole driver of discriminative performance.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Study limitations \& constraints}
+                \scriptsize
+                \begin{itemize}\setlength\itemsep{0.5pt}
+                    \item Control tests evaluated on LDA; not yet extended to deep models.
+                    \item Single visual oddball dataset in young healthy adults.
+                    \item Training size disparity between protocols ($\sim$17,500 vs.\ $\sim$440 trials).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    \vfill
+    \takeaway{myBlue}{Discriminative signals emerge well before overt motor execution, but motor preparation and training sample size disparities remain important constraints.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 14. Conclusion & Implications for BCI
+% ------------------------------------------------------------------
+\begin{frame}[t]{Conclusion \& Implications for BCI}
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \begin{block}{\textbf{RQ1: Feasibility}}
+                \footnotesize
+                \textbf{AUC $\approx 0.96$}, Bal.\ Acc $\approx 0.90$.\\[3pt]
+                High single-trial decoding accuracy is achievable under both within- and cross-subject protocols.
+            \end{block}
+        \end{column}
+        \begin{column}{0.34\textwidth}
+            \begin{block}{\textbf{RQ2: Deep Advantage}}
+                \footnotesize
+                \textbf{Cross-subject dominance}.\\[3pt]
+                Parity within subjects ($\Delta = +0.004$), but decisive win across subjects ($\Delta = +0.054$, \textbf{41/41} people; Conformer +0.041 over LDA).
+            \end{block}
+        \end{column}
+        \begin{column}{0.32\textwidth}
+            \begin{block}{\textbf{RQ3: Plausibility}}
+                \footnotesize
+                \textbf{Parieto-occipital, 300--600~ms}.\\[3pt]
+                Perturbation tests confirm models rely on features matching P300; overt motor response is not the sole driver.
+            \end{block}
+        \end{column}
+    \end{columns}
+    \vspace{3pt}
+    \begin{block}{Implications for Practical BCI}
+        \footnotesize
+        \begin{itemize}\setlength\itemsep{2pt}
+            \item \textbf{Towards zero-calibration BCI:} Cross-subject generalization is the primary real-world bottleneck; deep models trained on pooled multi-subject data offer a path to minimize user calibration.
+            \item \textbf{Input perturbation as standard:} Perturbation tests provide indispensable sanity checks against artifact exploitation in deep neuroimaging decoders.
+        \end{itemize}
+    \end{block}
+    \vfill
+    \takeaway{myBlue}{Deep learning's core value for P300 BCI lies not in single-session tuning, but in learning cross-subject representations from large multi-subject cohorts.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -307,8 +445,7 @@
 \begin{frame}[plain]
     \vspace{0.6cm}\vfill
     \raggedright
-    \textcolor{white}{\Huge Thank you}\\[0.4cm]
-    \textcolor{white}{\Large Questions?}
+    \textcolor{white}{\Huge Thank you!}\par
     \vfill
 \end{frame}
 \usebackgroundtemplate{}
